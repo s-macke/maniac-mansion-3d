@@ -26,9 +26,11 @@ COPY shared/ shared/
 COPY rooms/ rooms/
 COPY house/ house/
 COPY scripts/ scripts/
+RUN python3 -B -m unittest discover -s scripts/tests
 # The catalog also validates that navigation adapters exist.
 COPY web/lib/rooms/ web/lib/rooms/
 RUN python3 scripts/build.py all --assets-only
+RUN "$BLENDER_BIN" -b --python-exit-code 1 --python scripts/tests/check_scenes.py
 
 FROM toolchain AS dependencies
 COPY web/package.json web/package-lock.json web/
@@ -38,7 +40,7 @@ FROM models AS build
 COPY --from=dependencies /project/web/node_modules/ web/node_modules/
 COPY web/ web/
 RUN cd web && npm run build && npm run typecheck
-RUN cd web && npx playwright test tests/first-floor.spec.ts tests/doors.spec.ts tests/shared-assets.spec.ts tests/public-asset.spec.ts tests/portals.spec.ts tests/upper-floor.spec.ts tests/ladders.spec.ts tests/wire-attic.spec.ts tests/cellar.spec.ts tests/cellar-extension.spec.ts tests/observatory.spec.ts tests/pool-basin.spec.ts
+RUN cd web && npx playwright test tests/first-floor.spec.ts tests/doors.spec.ts tests/shared-assets.spec.ts tests/public-asset.spec.ts tests/portals.spec.ts tests/upper-floor.spec.ts tests/ladders.spec.ts tests/wire-attic.spec.ts tests/cellar.spec.ts tests/cellar-extension.spec.ts tests/observatory.spec.ts tests/pool-basin.spec.ts tests/clearance.spec.ts
 RUN python3 scripts/build.py export /artifacts
 
 # Pages needs only the website, not editable Blender scenes or reports.

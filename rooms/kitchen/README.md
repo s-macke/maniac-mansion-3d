@@ -2,6 +2,8 @@
 
 Room 007 is furnished from the original background: brown fitted cupboards, cyan cooker, microwave, two dark-blue windows, sink and tap, knife rack and white refrigerator. The source wall/fridge stains are preserved as EGA pixel-color geometry. Appliances remain static. Its footprint is 12.8 × 5.55 m with a 3.12 m ceiling. The exterior-facing surface is world x=-6.37, giving 3 cm clearance behind the facade inner face at x=-6.4. The hall owns the entry leaf; the kitchen owns the dining-room leaf, which opens into the kitchen. Both start closed.
 
+Both window sills contribute their final mesh bounds to walking collision. The entry port’s destination is the house instance `hall`.
+
 ## Files and rebuild
 
 - `build.py` and `room.json`: current geometry recipe, ports, navigation dimensions and bake settings.
@@ -28,7 +30,7 @@ This folder contains the builder, furnishing recipe, authored `room.json` and do
 
 ## Furnishing validation and download
 
-The furnished optimized GLB is 430,276 bytes (118,207 bytes with gzip). The existing unlit vertex-color bake keeps soft shading in the browser without runtime lights. Original painting/stain pixels use color-run geometry; no extra texture download is needed.
+The furnished GLB is 592,188 bytes after optimization and 169,791 bytes with gzip. The [download test](../../web/tests/downloads.spec.ts) allows up to 200,000 bytes with gzip. The unlit vertex-color bake keeps soft shading in the browser without runtime lights. Color-run geometry preserves the original painting and stain pixels without an extra texture download.
 
 The static build, typecheck, catalog check and 15 focused collision, connection and actual-GLB checks pass, including the retained kitchen facade clearance.
 Desktop Chrome also renders all three furnished rooms without page errors and walks a clear aisle in each; the resulting screenshots were inspected. No physical-mobile validation was run.

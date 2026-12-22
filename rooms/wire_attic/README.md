@@ -10,7 +10,7 @@ The floor opening leads down a shared ladder through the black shaft behind the 
 
 Simple geometry and baked vertex colors preserve the EGA style without runtime lighting. Static furniture uses authored collision footprints; room placements and portal destinations are unchanged.
 
-The optimized room model is 797,384 bytes (280,561 bytes with gzip).
+The optimized room model is 797,144 bytes (281,201 bytes with gzip).
 
 
 ### Artwork detail review

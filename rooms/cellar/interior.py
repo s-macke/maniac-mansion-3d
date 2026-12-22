@@ -89,7 +89,12 @@ def furnish(g,c):
  for dx,dz in [(-.12,0),(.12,0),(0,.12),(0,-.12)]:b('Outlet_flange_bolt',(4.43+dx,5.823,2.13+dz),(.035,.025,.035),'aqua')
  bpy.context.view_layer.update()
  machine_transform=Matrix.Translation((1.5,0,0))@Matrix.Diagonal((1.25,1,1,1))@Matrix.Translation((-1.5,0,0))
- for o in set(bpy.data.objects)-machine_before:o.matrix_world=machine_transform@o.matrix_world
+ for o in set(bpy.data.objects)-machine_before:
+  o.matrix_world=machine_transform@o.matrix_world
+  # The ribbed bend projects beyond the case after the furnace is widened.
+  if o.name.startswith(('Boiler_outlet','Outlet_rib')):
+   o['walk_obstacle']=True
+   o['walk_top']=1.8
  # Small electrical cabinet on the left wall, clear of the dungeon door.
  before=set(bpy.data.objects)
  b('Electrical_box',(0,0,1.44),(.80,.13,1.05),'blue');b('Electrical_box_trim',(0,-.079,1.44),(.73,.025,.98),'aqua');b('Electrical_panel',(0,-.1,1.44),(.63,.025,.86),'blue')

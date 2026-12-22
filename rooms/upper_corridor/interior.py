@@ -42,8 +42,8 @@ def furnish(g,c):
    row=3+(.30-sum(v.z for v in pts)/4)/.60*31
    lo,hi=(32,65) if row<20 else ((41,58) if row<27 else ((44,56) if row<31 else (47,54)))
    xmin=(lo-32)/33*.72-.36;xmax=(hi-32)/33*.72-.36
-   if max(v.x for v in pts)<=xmin or min(v.x for v in pts)>=xmax:continue
    for v in pts:v.x=max(xmin,min(xmax,v.x))
+   if max(v.x for v in pts)-min(v.x for v in pts)<1e-6:continue
    n=len(vertices);vertices.extend(pts);faces.append(tuple(range(n,n+4)))
   material=obj.data.materials[0]
   mesh=bpy.data.meshes.new(obj.name+'_silhouette');mesh.from_pydata(vertices,[],faces);mesh.materials.append(material);obj.data=mesh

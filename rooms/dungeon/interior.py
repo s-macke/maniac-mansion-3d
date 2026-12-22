@@ -19,8 +19,8 @@ def furnish(g,c):
     x=-6.18+col*.46+(row%2)*.23+rng.uniform(-.025,.025);z=.14+row*.255+rng.uniform(-.012,.012)
     if x>6.18 or (not front and any(abs(x-p['position'][0])<p['width']/2+.16 and z<p['height']+.04 for p in c['ports'])):continue
     w=rng.uniform(.43,.50);h=rng.uniform(.25,.29);pts=[(-w*.47,-h*.33),(-w*.5,h*.13),(-w*.22,h*.50),(w*.32,h*.46),(w*.52,-h*.06),(w*.27,-h*.48)]
-    g.mesh('Opposite_stone_edge' if front else 'Stone_red_edge',[(x+u,wall_y,z+v) for u,v in pts],[tuple(range(6))],'red')
-    g.mesh('Opposite_stone_face' if front else 'Stone_brown_face',[(x+u*.81,wall_y+toward*.012,z+v*.81) for u,v in pts],[tuple(range(6))],'brown')
+    g.mesh('Front_inferred_stone_edge' if front else 'Stone_red_edge',[(x+u,wall_y,z+v) for u,v in pts],[tuple(range(6))],'red')
+    g.mesh('Front_inferred_stone_face' if front else 'Stone_brown_face',[(x+u*.81,wall_y+toward*.012,z+v*.81) for u,v in pts],[tuple(range(6))],'brown')
  # Source blue metal surrounds, rather than bare gray door apertures.
  for port in c['ports']:
   x=port['position'][0];w=port['width'];h=port['height']
@@ -67,9 +67,16 @@ def furnish(g,c):
  for i in range(5):
   center=hip.lerp(neck,.42+i*.105);width=.12+i*.01
   curved_line(g,'Rib',[center+across*(math.cos(j*math.tau/18)*width)+out*(math.sin(j*math.tau/18)*.085) for j in range(19)],.022,'white')
+ # Turn the low floor detail about each attachment, clear of the lab door's full sweep.
+ turn=Matrix.Rotation(math.radians(25),3,'Z')
  for side in [-1,1]:
-  curved_line(g,'Leg_bones',[(hip.x,hip.y+side*.08,.17),(sx-1.02,sy-.51+side*.12,.24),(sx-1.52,sy-.72+side*.14,.07)],.038,'white')
-  for toe in range(4):g.beam('Foot_toe',(sx-1.52,sy-.72+side*.14,.07),(sx-1.62,sy-.74+side*.14+toe*.018,.055),.018,'white')
+  start=Vector((hip.x,hip.y+side*.08,.17))
+  knee=start+turn@(Vector((sx-1.02,sy-.51+side*.12,.24))-start)
+  ankle=start+turn@(Vector((sx-1.52,sy-.72+side*.14,.07))-start)
+  curved_line(g,'Leg_bones',[start,knee,ankle],.038,'white')
+  for toe in range(4):
+   tip=ankle+turn@Vector((-.10,-.02+toe*.018,-.015))
+   g.beam('Foot_toe',ankle,tip,.018,'white')
   wrist=(sx+side*.045,4.47,1.43)
   curved_line(g,'Raised_arm',[(sx+side*.14,sy,.50),(sx+side*.32,4.18,.97),wrist],.034,'white')
   link('Wrist_cuff',wrist,.052,.046,False,'gray')

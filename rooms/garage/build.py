@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[2];OUT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'scripts'))
 sys.path.insert(0,str(OUT))
 from interior import furnish
-from blender_shared.layout_shell import PALETTE
+from blender_shared.layout_shell import PALETTE,hatch_ring
 from room_config import load_config,save_generated,manifest_path
 from blender_shared.shell import setup,reference
 config=load_config(OUT/'room.json',prepare=True);g=config['geometry']
@@ -22,8 +22,7 @@ for x0,x1 in zip(xs,xs[1:]):
   box('Garage_floor',((x0+x1)/2,(y0+y1)/2,-.06),(x1-x0,y1-y0,.12),'darkgray')
 box('Garage_threshold',(F+.07,(O0+O1)/2,.003),(.14,O1-O0,.006),'gray')
 for h in holes:
- for x in [h['x0'],h['x1']]:box('Hatch_rim',(x,(h['y0']+h['y1'])/2,.025),(.065,h['y1']-h['y0']+.065,.05),'gray')
- for y in [h['y0'],h['y1']]:box('Hatch_rim',((h['x0']+h['x1'])/2,y,.025),(h['x1']-h['x0'],.065,.05),'gray')
+ hatch_ring(geo,'Hatch_rim',h,0,.05,'gray',width=.065)
 # Butt side walls against front/back walls instead of overlapping their full
 # thickness: the old exposed end faces fought the facade at both outer corners.
 for y in [A+T/2,B-T/2]:box('Garage_side',((F+W)/2,y,H/2),(W-F-2*T,T,H),'darkgray')

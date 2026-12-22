@@ -16,8 +16,8 @@ The rear wall uses densely packed, staggered irregular stones with red edges and
 
 The left laboratory door uses the shared `Dungeon_reinforced_leaf`: the original nested blue panels with two solid crossbars, keepers and padlocks. Both door openings have blue metal surrounds. Locks remain scenery; doors still start closed and open normally.
 
-The hanging fixture now has open linked suspension, shaped blue arms, crown-like prongs, cups and small pale-blue candle tips, with subtle local baked light. The skeleton slumps toward the floor, with posed arms, wrist cuffs and an alternating-link chain attached to a bolted wall anchor. The raised torso has collision; the low leg bones lie across the floor as step-over scenery, leaving the cross-room aisle and left doorway approach clear.
+The hanging fixture now has open linked suspension, shaped blue arms, crown-like prongs, cups and small pale-blue candle tips, with subtle local baked light. The skeleton slumps toward the floor, with posed arms, wrist cuffs and an alternating-link chain attached to a bolted wall anchor. The raised torso blocks walking. The low leg bones remain step-over scenery, angled toward the foreground to clear the full 90° swing of the reinforced laboratory door.
 
-Added the right blue wall's pale corner facet, seam and small bolt heads. The opposite wall now carries the same irregular red-edged brown stonework as the rear wall; that unseen wall remains an inferred continuation. Removed the unsupported blue skirting strip. Original graffiti and barred openings remain.
+Added the right blue wall's pale corner facet, seam and small bolt heads. The opposite wall carries the same irregular red-edged brown stonework as the rear wall. This inferred finish hides with the wall in the reference cutaway and remains visible from inside the room. Removed the unsupported blue skirting strip. Original graffiti and barred openings remain.
 
 The shared dungeon/outer-lab doorway is 1.95 m wide, matching the broader reinforced left door in background 004. Both room apertures agree; its destination and closed-first interaction are unchanged.

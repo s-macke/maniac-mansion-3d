@@ -9,7 +9,7 @@ def furnish(geo,root):
     # u runs across the car, v along it.
     cx,cy=8.45,4.6
     def b(name,u,v,z,w,l,h,color):return box(name,(cx+v,cy+u,z),(l,w,h),color)
-    def mesh(name,vertices,faces,color):return geo.mesh(name,[(cx+v,cy+u,z) for u,v,z in vertices],faces,color)
+    def mesh(name,vertices,faces,color):return geo.mesh_subset(name,[(cx+v,cy+u,z) for u,v,z in vertices],faces,color)
     def wheel(name,u,v):
         # Axle along Y; black tire with gray inset hub.
         for radius,width,offset,color in [(.43,.26,0,'black'),(.25,.025,.145,'gray'),(.11,.03,.163,'darkgray')]:

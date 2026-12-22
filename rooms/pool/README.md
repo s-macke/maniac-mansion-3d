@@ -24,6 +24,8 @@ Start locally at http://127.0.0.1:5174/?room=pool or walk through the pantry. No
 
 `tests/pool-basin.spec.ts` covers state isolation, refill restrictions, continuous climbing, basin support and separate wet geometry. `tests/pool-basin-browser.spec.ts` exercises draining, basin walking, ascent and refilling in Chrome. `scripts/preview_pool.py` reproduces the assembled doorway views.
 
+The leaning tree blocks walking at its trunk. The builder clips its collision bounds at 1.8 m to leave space under the crown. The active room and original artwork switch at the opening to the garage.
+
 ## Source and generated files
 
 This folder contains only the builder, authored `room.json` and documentation. Original artwork is in `source/`. Generated scenes live in `generated/blender/pool/`; GLBs in `generated/models/rooms/`; previews in `generated/previews/rooms/pool/`; derived door metadata and shading reports in `generated/reports/rooms/pool/`. Builders never write derived data back into `room.json`.
@@ -50,7 +52,7 @@ Nine focused asset/navigation checks pass, including the upper facade and a
 clear ray through the pantry opening. Chrome completed the pantry round trip,
 rear-facade review and drain → basin → refill sequence. The final facade
 without an interior blocking volume was rechecked in Chrome. The complete
-pool model is 1,487,464 bytes optimized (408,639 bytes gzip). No physical-mobile
+pool model is 1,513,736 bytes optimized (415,771 bytes gzip). No physical-mobile
 validation was performed.
 
 The previously open near edge now has the same pointed teal/yellow fence as

@@ -5,7 +5,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 for(const [id,file,rays] of [
  ['living_room','living_room_v4_compact.glb',[[-2.94761,4.9,2.9391,0,1],[-2.80955,4.9,2.47537,0,1],[2.9064,4.9,2.4472,0,1]]],
- ['green_bedroom','green_bedroom_v1_compact.glb',[[3.25,3.4,2.2,0,1]]],
+ ['green_bedroom','green_bedroom_v1_compact.glb',[[3.25,2.65,2.2,1,0]]],
  ['mummy_bathroom','mummy_bathroom_v1_compact.glb',[[3.0,3.5,2.35,1,0]]],
  ['kitchen','kitchen_v4_compact.glb',[[-5.2,4.7,2.4,0,1],[2.6,5.0,2.4,0,1]]],
 ] as const)test(id+' windows look through the wall onto distant sky',async()=>{

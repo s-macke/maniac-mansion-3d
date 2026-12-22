@@ -6,6 +6,7 @@ ROOT=Path(__file__).resolve().parents[2];OUT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'scripts'))
 from room_config import load_config,save_generated,manifest_path
 from blender_shared.geometry import Geometry,linear
+from blender_shared.collision import collect_obstacles
 config=load_config(OUT/'room.json',prepare=True)
 bpy.ops.wm.read_factory_settings(use_empty=True);scene=bpy.context.scene
 scene.world=bpy.data.worlds.new('Night');scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(0,0,0,1)
@@ -37,7 +38,8 @@ def window(x,z,w=.90,h=1.9):
  box('Window_gold_edge',(x-w/2+.065,-.445,z),(.018,.015,h-.08),'yellow')
  for dz in [-.35,.5]:
   beam('Window_cyan_glint',(x-w*.28,-.455,z+dz),(x-w*.13,-.455,z+dz+.09),.025,'cyan')
- box('Window_sill',(x,-.43,z-h/2-.10),(w+.23,.26,.12),'gray')
+ sill=box('Window_sill',(x,-.43,z-h/2-.10),(w+.23,.26,.12),'gray')
+ if z-h/2<2:sill['walk_obstacle']=True
 for x in [-6.7,-4.9,-3.1,3.1,4.9,6.7]:window(x,1.85)
 for x in [-6.3,-3.7,0,3.7,6.3]:window(x,5.5,1.05,1.65)
 # Two-sided entrance frame; the actual open double leaves belong to the hall.
@@ -88,7 +90,8 @@ for i in range(8):
  box('Step_nosing',(0,front-.008,top-.015),(3,.055,.035),'gray')
 for side in [-1,1]:
  beam('Stair_side', (side*1.64,-4.65,-1.12),(side*1.64,-2.15,.17),.20,'gray')
- box('Stair_foot',(side*1.68,-4.65,-.92),(.34,.4,.56),'darkgray');sphere('Stair_finial',(side*1.68,-4.65,-.55),(.20,.20,.19),'gray')
+ box('Stair_foot',(side*1.68,-4.65,-.92),(.34,.4,.56),'darkgray')['walk_obstacle']=True
+ sphere('Stair_finial',(side*1.68,-4.65,-.55),(.20,.20,.19),'gray')['walk_obstacle']=True
 for x in [-7.7,-4.6,-1.7,1.7,4.6,7.7]:
  box('Column_square_base',(x,-1.8,.12),(.29,.29,.24),'brown')
  top=3.805
@@ -115,7 +118,7 @@ roof('Entrance_gable',0,-1.35,3.98,3.8,3.1,1.55)
 def hip_roof(name,x,y,z,w,d,rise,ridge=.5):
  v=[(x-w/2,y-d/2,z),(x+w/2,y-d/2,z),(x+w/2,y+d/2,z),(x-w/2,y+d/2,z),
     (x-ridge/2,y,z+rise),(x+ridge/2,y,z+rise)]
- mesh(name,v,[(0,1,5,4)],'lightblue')
+ geo.mesh_subset(name,v,[(0,1,5,4)],'lightblue')
  mesh(name+'_sides',v,[(1,2,5),(2,3,4,5),(3,0,4)],'blue')
  for a,b in [(0,1),(1,2),(2,3),(3,0),(4,5)]:beam(name+'_rim',v[a],v[b],.10,'cyan')
  for a,b in [(0,4),(1,5)]:beam(name+'_hip',v[a],v[b],.055,'blue')
@@ -139,7 +142,7 @@ rings=[(12.86,1.85),(13.12,1.8),(13.62,1.6),(14.12,1.23),(14.48,.68),(14.62,.15)
 vs=[(cx+r*math.cos(i*math.tau/segments),cy+r*math.sin(i*math.tau/segments),z) for z,r in rings for i in range(segments)]
 for i in range(segments):
  faces=[(j*segments+i,j*segments+(i+1)%segments,(j+1)*segments+(i+1)%segments,(j+1)*segments+i) for j in range(len(rings)-1)]
- mesh('Cupola_roof',vs,faces,'lightblue' if math.sin((i+.5)*math.tau/segments)<-.25 else 'blue')
+ geo.mesh_subset('Cupola_roof',vs,faces,'lightblue' if math.sin((i+.5)*math.tau/segments)<-.25 else 'blue')
 cyl('Cupola_eave',(cx,cy,12.88),1.9,.14,'cyan',segments)
 beam('Cupola_finial',(cx,cy,14.6),(cx,cy,15.45),.09,'cyan')
 sphere('Cupola_finial_cap',(cx,cy,15.45),(.11,.11,.11),'aqua')
@@ -228,4 +231,5 @@ scene.camera=bpy.data.objects['01_Approach'];scene['reference']='001 porch detai
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/config['source']))
 print('FRONT_EXTERIOR_SOURCE_COMPLETE',flush=True)
 
+collect_obstacles(config)
 save_generated(config)

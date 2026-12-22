@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-const state=async(page:any)=>JSON.parse(await page.locator('.viewport').getAttribute('data-walker'));
+import { test, expect, type Page } from '@playwright/test';
+const state=async(page:Page)=>JSON.parse((await page.locator('.viewport').getAttribute('data-walker'))!);
 test('room loads, mouse look and walking work, pause and reset recover',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/?room=hall');await expect(page.locator('.status')).toHaveText('EXPLORING', {timeout:45000});
@@ -52,7 +52,8 @@ test('walk upstairs into the landing and look back into the same hall',async({pa
   for(let i=0;i<12;i++){
    const p=await state(page);const desired=-Math.atan2(x-p.x,y-p.y);let difference=desired-p.yaw;
    while(difference>Math.PI)difference-=Math.PI*2;while(difference< -Math.PI)difference+=Math.PI*2;
-   if(Math.abs(difference)<.008)return;
+   // A drag shorter than six pixels counts as a click on the door under the cursor.
+   if(Math.abs(difference)<.014)return;
    const dx=Math.max(-250,Math.min(250,-difference/.0022));
    await page.mouse.move(480,300);await page.mouse.down();await page.mouse.move(480+dx,300);await page.mouse.up();
    await expect.poll(async()=>Math.abs((await state(page)).yaw-p.yaw)).toBeGreaterThan(.001);
@@ -65,8 +66,12 @@ test('walk upstairs into the landing and look back into the same hall',async({pa
   await page.keyboard.down('w');
   try{await expect.poll(async()=>{const q=await state(page);return ((q.x-p.x)*dx+(q.y-p.y)*dy)/length;},{timeout:15000,intervals:[70]}).toBeGreaterThan(length-.17);}finally{await page.keyboard.up('w');}
  }
- await walkTo(4.4,.65);await walkTo(4.4,3.15);await lookToward(9,3.15);
+ await walkTo(4.4,.65);await walkTo(4.4,3.15);await lookToward(8,3.15);
  await page.screenshot({path:'test-results/hall-to-living-doorway.png'});
+ await expect(page.locator('.door-action')).toContainText('Open living room door');
+ await page.keyboard.press('e');
+ await expect(page.locator('.door-action')).toContainText('Close living room door');
+ await expect.poll(async()=>(await state(page)).movingDoors).not.toContain('hall:living_door');
  await walkTo(8,3.15);await expect(page.getByRole('heading',{name:'Living room',exact:true})).toBeVisible();
  await lookToward(3,3.15);await page.screenshot({path:'test-results/living-to-hall-doorway.png'});
  await walkTo(4.4,3.15);await walkTo(4.4,.65);

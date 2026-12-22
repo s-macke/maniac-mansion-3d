@@ -4,11 +4,13 @@ Furnished from [background 012](../../source/room%20012.png): cyan patterned wal
 
 `build.py`, `interior.py` and `room.json` are the authored inputs. Rebuild with `./docker-build.sh room windowed_hall`. Generated scenes, models and previews live under `generated/`; the browser starts here with `?room=windowed_hall`.
 
+The `hingeOffset` settings move the upstairs and photo door pivots 11 cm and 3.5 cm into the hall respectively. This keeps both closed positions and lets both doors open 90° clear of the stair rail and plant. The stair slope to the security corridor continues through the wall inset to the portal plane.
+
 The rear `photo_door` beside the stairs now connects to the [photo darkroom](../photo_room/README.md) on this level, one floor below the bedroom corridor. Its shared leaf starts closed.
 
 The columns, plant pot and balustrade have authored collision footprints. Both door approaches and the full left stair remain clear. The upper half of the lower staircase descends 1.68 m through a real floor opening behind the balustrade, from its left end toward the right wall. Its ten treads continue through the right-side `security_door` portal into the lower half in the security corridor. The rail guards the stairwell, rather than bordering a flat aisle. The portal supplies the quarter-turn from the security corridor; no door leaf or frame blocks the stairs. The shell navigation helper supports optional furniture footprints alongside stairs and floor holes.
 
-The furnished optimized model is 1,882,844 bytes, or 589,938 bytes with gzip. It uses the existing unlit vertex-color material and shared doors.
+The furnished optimized model is 1,882,844 bytes, or 591,990 bytes with gzip. It uses the existing unlit vertex-color material and shared doors.
 
 Validation: static build, typecheck and catalog checks pass, with 17 focused navigation/model checks and four desktop Chrome checks across this level, the photo-door round trip and the upper stair route. No physical-mobile test was run.
 

@@ -78,7 +78,8 @@ for oi,o in enumerate(objects):
  if o.get('shared_asset'):continue
  if o.get('bake_group'):group=o['bake_group']
  elif o.get('door_node'):group=o['door_node']
- elif o.name.startswith('Front_inferred'):group='Cutaway_front'
+ # Unfurnished shells retain the default wall name, including doorway headers.
+ elif o.name.startswith(('Front_inferred','Wall_front')):group='Cutaway_front'
  elif o.name.startswith('Ceiling_') or o.name.startswith('Stairwell_'):group='Cutaway_ceiling'
  else:group=next((name for name in names if o.name in bpy.data.collections[name].objects),'Room')
  for poly in o.data.polygons:

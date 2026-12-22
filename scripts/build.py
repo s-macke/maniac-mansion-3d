@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from rooms import ROOT, catalog, sync
+from rooms import ROOT, catalog, compact_model, sync
 from room_config import load_config
 
 
@@ -48,8 +48,12 @@ def room(room_id):
         ladders()
     blend(config['build'])
     blend('scripts/blender_shared/bake.py', '--', '--room-config', str(ROOT / config_path))
-    for source in [ROOT / config['asset'], ROOT / 'generated/models/doors/standard_doors_v1.glb']:
-        run(sys.executable, 'scripts/optimize_baked_glb.py', str(source), str(source.with_name(source.stem + '_compact.glb')))
+    built = load_config(ROOT / config_path, generated=True)
+    sources = [built['asset'], *built.get('sharedAssetLibraries', {}).values()]
+    if built.get('sharedAssetLibrary'):
+        sources.append(built['sharedAssetLibrary'])
+    for path in sources:
+        compact_model(ROOT / path)
 
 
 def website():

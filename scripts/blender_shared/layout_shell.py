@@ -5,7 +5,17 @@ from mathutils import Matrix,Vector
 from .shell import setup,reference
 from room_config import load_config,save_generated
 from .door_assets import register_static,register_hinged,KIT
+from .collision import collect_obstacles
 PALETTE={'black':(0,0,0),'red':(168,0,0),'brown':(168,84,0),'yellow':(252,252,84),'blue':(0,0,168),'lightblue':(84,84,252),'green':(0,168,0),'cyan':(0,168,168),'aqua':(84,252,252),'purple':(168,0,168),'pink':(252,84,252),'lightred':(252,84,84),'lime':(84,252,84),'gray':(168,168,168),'white':(252,252,252),'darkgray':(84,84,84)}
+
+def hatch_ring(geo, name, hole, bottom, top, color, *, width=.07):
+ """Join end rails between full-length side rails, with one surface at each corner."""
+ x0,x1,y0,y1=[hole[k] for k in ('x0','x1','y0','y1')]
+ z=(bottom+top)/2
+ for x in (x0,x1):
+  geo.box(name,(x,(y0+y1)/2,z),(width,y1-y0+width,top-bottom),color)
+ for y in (y0,y1):
+  geo.box(name,((x0+x1)/2,y,z),(x1-x0-width,width,top-bottom),color)
 
 def build(path, furnish=None):
  root=Path(__file__).resolve().parents[2];c=load_config(path,prepare=True);g=c['geometry'];style=c['shell'];W=g['halfWidth'];D=g['depth'];H=g['height'];T=g['wallThickness']
@@ -60,7 +70,7 @@ def build(path, furnish=None):
    box('Stair_tread',((x0+x1)/2,(a+b)/2,h/2),(x1-x0,b-a,h),'brown')
    box('Stair_edge',((x0+x1)/2,a+.02,h+.005),(x1-x0,.04,.02),'white')
   box('Upper_landing',((x0+x1)/2,(y1+D)/2,rise-.08),(x1-x0,D-y1,.16),style['floor'])
-  for x in [x0,x1]:geo.beam('Stair_rail',(x,y0,.9),(x,y1,rise+.9),.07,'brown')
+  for x in [x0,x1]:geo.beam('Stair_rail',(x,y0,.9),(x,y1,rise+.9),.07,'brown')['walk_obstacle']=True
   lo,hi=(-W,inner) if stair_side=='left' else (inner,W)
   wall('back',lo,hi,H,rise+H,[ports['higher_floor']]);wall(stair_side,0,D,H,rise+H,[])
   box('Stairwell_side',(inner,D/2,(H+rise+H)/2),(.15,D,rise),style['wall'])
@@ -73,28 +83,31 @@ def build(path, furnish=None):
   box('Window_dark_glass',(x,y-.07,z),(w,.06,h),'black')
   for dx in [-w/2,0,w/2]:box('Window_mullion',(x+dx,y-.12,z),(.04,.05,h),'gray')
   for dz in [-h/2,-h/6,h/6,h/2]:box('Window_crossbar',(x,y-.12,z+dz),(w,.05,.035),'gray')
-  box('Window_sill',(x,y-.08,z-h/2-.10),(w+.22,.24,.12),'brown')
+  box('Window_sill',(x,y-.08,z-h/2-.10),(w+.22,.24,.12),'brown')['walk_obstacle']=True
  c['geometry']['doors']=[];c['geometry']['sharedAssets']=[];c['sharedAssetLibrary']=KIT
  for e in style['entries']:
   p=ports[e['port']];rot={'back':0,'front':math.pi,'left':math.pi/2,'right':-math.pi/2}[e['wall']];base=Matrix.Translation(Vector(p['position']))@Matrix.Rotation(rot,4,'Z');w=p['width'];h=p['height'];key=p['id']
   if e.get('frame'):register_static(c,[('Standard_frame',base@Matrix.Diagonal(Vector((w,1,h,1))),cols['Doors'],key+'_frame')])
   closed=base@Matrix.Translation(Vector((0,-.18,h/2)))@Matrix.Diagonal(Vector((-(w-.035),1,h-.10,1)))
-  if e.get('owner'):register_hinged(c,e.get('asset','Standard_leaf'),closed,base@Vector((-w/2,-.18,0)),-math.pi/2,cols['Doors'],port=key,node='Door_'+key,label=e.get('label',key.replace('_',' ').capitalize()),instance_id=key+'_leaf')
+  if e.get('owner'):
+   # Offset the pivot into the room when adjacent trim needs clearance at full swing.
+   hinge=base@Vector((-w/2,-.18-e.get('hingeOffset',0),0))
+   register_hinged(c,e.get('asset','Standard_leaf'),closed,hinge,-math.pi/2,cols['Doors'],port=key,node='Door_'+key,label=e.get('label',key.replace('_',' ').capitalize()),instance_id=key+'_leaf')
   elif e.get('leaf'):register_static(c,[(e.get('asset','Standard_leaf'),closed,cols['Doors'],key+'_leaf')])
  from .ladder_assets import register as register_ladders
  register_ladders(c,cols['Architecture'])
  for level,holes in [(0,g.get('floorHoles',[])),(H,g.get('ceilingHoles',[]))]:
   for hole in holes:
-   x0,x1,y0,y1=[hole[k] for k in ['x0','x1','y0','y1']]
-   for x in [x0,x1]:box('Hatch_frame',(x,(y0+y1)/2,level+.025),(.07,y1-y0+.07,.06),'brown')
-   for y in [y0,y1]:box('Hatch_frame',((x0+x1)/2,y,level+.025),(x1-x0,.07,.06),'brown')
-   if hole.get('top',level)>level:
-    top=hole['top'];z=(level+top)/2
-    for x in [x0,x1]:box('Hatch_shaft',(x,(y0+y1)/2,z),(.07,y1-y0+.07,top-level),style['wall'])
-    for y in [y0,y1]:box('Hatch_shaft',((x0+x1)/2,y,z),(x1-x0,.07,top-level),style['wall'])
+   base=level+.055
+   hatch_ring(geo,'Hatch_frame',hole,level-.005,base,'brown')
+   # The shaft starts above the frame and hides with the ceiling in cutaway views.
+   if hole.get('top',level)>base:
+    name='Ceiling_hatch_shaft' if level==H else 'Hatch_shaft'
+    hatch_ring(geo,name,hole,base,hole['top'],style['wall'])
  if furnish:furnish(geo,c)
  from .opposite_walls import apply as opposite_walls
  opposite_walls(geo,c)
+ collect_obstacles(c)
  reference(root,c,cols,c['backgrounds'][0]);geo.active='Cameras'
  geo.camera('01_Reference',(0,-max(8,W*1.6),4.5),(0,D/2,1.3),lens=27)
  geo.camera('02_Inside',(-W+.9,.9,1.62),(0,D-.5,1.5),lens=22)

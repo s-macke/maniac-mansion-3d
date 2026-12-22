@@ -1,15 +1,18 @@
 import {test,expect} from '@playwright/test';
+import catalog from '../lib/house/generated.json' with {type:'json'};
 import {toWorld} from '../lib/house/placement';
 import {createHouseRuntime} from '../lib/house/runtime';
 test('living room entry uses world coordinates and furniture blocks movement',()=>{
  const hall=createHouseRuntime(),living=createHouseRuntime('living_room');
- expect(hall.rooms.map(r=>r.id)).toEqual(['hall','living_room','front_exterior','kitchen','dining_room','pantry','pool','garage','library','plant_room','music_room','security_hall','medical_room','arcade']);expect(living.rooms.map(r=>r.id)).toEqual(['hall','living_room','front_exterior','kitchen','dining_room','pantry','pool','garage','library','plant_room','music_room','security_hall','medical_room','arcade']);
+ const roomIds=catalog.rooms.filter(r=>!('previewOnly' in r&&r.previewOnly)).map(r=>r.id);
+ expect(hall.rooms.map(r=>r.id)).toEqual(roomIds);
+ expect(living.rooms.map(r=>r.id)).toEqual(roomIds);
  expect(living.zoneAt(living.START)).toBe('Living room');expect(living.navigation.canStand(living.START,0)).toBe(true);
  const placement=living.rooms.find(r=>r.id==='living_room')!;
  const sofa=living.moveWalker(toWorld({x:0,y:2,height:0},placement),0,4);expect(sofa.y).toBeLessThan(3.45);
  const radio=living.moveWalker(toWorld({x:-4.6,y:2,height:0},placement),0,4);expect(radio.y).toBeLessThan(4.35);
  const wall=living.moveWalker(living.START,-100,0);expect(wall.x).toBeGreaterThan(6.7);
- expect(createHouseRuntime('unknown').rooms.map(r=>r.id)).toEqual(['hall','living_room','front_exterior','kitchen','dining_room','pantry','pool','garage','library','plant_room','music_room','security_hall','medical_room','arcade']);
+ expect(createHouseRuntime('unknown').rooms.map(r=>r.id)).toEqual(roomIds);
 });
 test('living room entry loads the connected assets and starts walking',async({page})=>{
  const errors:string[]=[],models:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('.glb'))models.push(r.url());});

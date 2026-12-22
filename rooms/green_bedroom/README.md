@@ -4,11 +4,13 @@ Current footprint: **8 × 4.5 m**, revised after the [room size audit](../../doc
 
 Furnished from [the original background](../../source/room%20026.png), preserving the EGA palette and soft baked shading. Green/red patterned bedspread and an open metal bed frame, hanging model aircraft, original blueprint and pennant, hamster enclosure and a solid pink piggy bank on its low table. The rear corridor door has an open approach.
 
+The patterned cover extends 3 mm beyond the exposed end of the mattress to avoid flicker. The right window sill contributes its mesh bounds to walking collision.
+
 `build.py`, `interior.py` and `room.json` are the authored inputs. Solid furnishings use `geometry.obstacles` for walking collision. Shared doors start closed; existing room placements and portal destinations are unchanged.
 
 Rebuild with `./docker-build.sh room green_bedroom`. Generated Blender scenes, GLBs and previews live under `generated/`. Review at `http://127.0.0.1:5174/?room=green_bedroom`. See [upper-floor layout](../../docs/upper_floor.md) for door ownership and provisional dimensions.
 
-The optimized room model is 590,560 bytes (154,344 bytes with gzip).
+The optimized room model is 589,900 bytes (153,987 bytes with gzip).
 
 
 The outside windows use `scripts/blender_shared/windows.py`: real openings in

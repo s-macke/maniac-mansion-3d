@@ -92,8 +92,8 @@ def furnish(geo,c):
   b('Stair_vertical_baluster',(st['x0'],post_y,(z+rail_z)/2),(.055,.055,rail_z-z),'brown')
   b('Stair_baluster_red_face',(st['x0']-.030,post_y,(z+rail_z)/2),(.008,.025,rail_z-z),'red')
  x=st['x0'];y=st['y0']+.02
- b('Stair_newel_foot',(x,y,.08),(.16,.18,.16),'brown')
+ b('Stair_newel_foot',(x,y,.08),(.16,.18,.16),'brown')['walk_obstacle']=True
  b('Stair_newel_post',(x,y,.52),(.07,.075,.82),'red')
- geo.sphere('Stair_newel_aqua_finial',(x,y,.99),(.085,.085,.09),'aqua')
+ geo.sphere('Stair_newel_aqua_finial',(x,y,.99),(.085,.085,.09),'aqua')['walk_obstacle']=True
  for obj in list(bpy.data.objects):
   if obj.name.startswith('Wall_front'):obj.name='Front_inferred_security'

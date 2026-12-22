@@ -110,7 +110,7 @@ def pool_door(geo):
   for i in range(int((z1-z0)/.06)+1):box('Pool_mesh_horizontal',(cx,y-.077,z0+i*.06),(1.08,.014,.012),'gray')
  box('Pool_door_handle',(cx+.52,y-.13,1.35),(.05,.10,.14),'gray')
  # Same visible mesh pattern and handle on the outdoor face.
- for o in list(set(bpy.data.objects)-before):
+ for o in sorted(set(bpy.data.objects)-before,key=lambda obj:obj.name):
   if 'jamb' in o.name or o.name=='Pool_door_leaf':continue
   back=o.copy();back.data=o.data.copy();o.users_collection[0].objects.link(back);back.name=o.name+'_back';back.location.y=-o.location.y
 

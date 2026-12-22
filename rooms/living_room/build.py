@@ -157,9 +157,12 @@ for x,rect in [(-2.92,(175,16,242,100)),(2.92,(390,16,458,100))]:
  pitch=1.85/(u1-u0);vertical=pitch*1.2
  import bmesh
  bm=bmesh.new();bm.from_mesh(o.data)
- for f in list(bm.faces):
+ removed=[]
+ for f in bm.faces:
   c=f.calc_center_median();u=int((c.x-(x-.925))/pitch)+u0;v=v1-1-int((c.z-.57)/vertical)
-  if (u,v) in pane and rgb(u,v)==(0,0,0):bm.faces.remove(f)
+  if (u,v) in pane and rgb(u,v)==(0,0,0):removed.append(f)
+ # Delete the isolated edges and vertices that belonged only to the cut-out pane.
+ bmesh.ops.delete(bm,geom=removed,context='FACES')
  bm.to_mesh(o.data);bm.free()
  for dx in [-.84,.84]:box('Window_jamb',(x+dx,5.81,1.975),(.07,.38,2.65),'brown')
  for z in [.65,3.30]:box('Window_reveal',(x,5.81,z),(1.75,.38,.065),'brown')

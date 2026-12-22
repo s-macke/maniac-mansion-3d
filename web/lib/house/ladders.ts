@@ -12,14 +12,29 @@ export function createLadders(view:HouseRuntime){
  let flight:Flight|undefined;
  const room=(id:string)=>view.rooms.find(r=>r.id===id)!;
  const landing=(e:LadderEnd)=>toWorld(e.landing,room(e.room));
+ function aimPoint(end:LadderEnd,up:boolean){
+  const placement=room(end.room);
+  let point=end.shaft;
+  if(up){
+   // The guided shaft leaves room for the camera in front of the rungs.
+   // Aim at the actual ladder even after the walker passes that shaft.
+   const ladders=view.definitions[placement.definition].geometry?.ladders??[];
+   let closest=Infinity;
+   for(const {position:[x,y]} of ladders){
+    const distance=Math.hypot(x-end.shaft.x,y-end.shaft.y);
+    if(distance<closest){closest=distance;point={x,y};}
+   }
+  }
+  return toWorld({...point,height:end.landing.height},placement);
+ }
  function target(p:Walker,yaw:number):Choice|null{
   if(flight)return null;
   for(const link of view.house.ladders??[])for(const up of [true,false]){
    const end=up?link.lower:link.upper,destination=up?link.upper:link.lower;
    if(view.activeRoom!==end.room)continue;
-   const at=landing(end),shaft=toWorld({...end.shaft,height:end.landing.height},room(end.room));
+   const at=landing(end);
    if(Math.hypot(p.x-at.x,p.y-at.y)>1.15||Math.abs(p.height-at.height)>.3)continue;
-   const dx=shaft.x-p.x,dy=shaft.y-p.y,length=Math.hypot(dx,dy);
+   const aim=aimPoint(end,up),dx=aim.x-p.x,dy=aim.y-p.y,length=Math.hypot(dx,dy);
    if(length>.1&&(-Math.sin(yaw)*dx+Math.cos(yaw)*dy)/length<.35)continue;
    return {link,up,label:`Climb ${up?'up':'down'} to ${view.definitions[room(destination.room).definition].label}`,ready:view.isLoaded(end.room)&&view.isLoaded(destination.room),yaw:end.yaw+room(end.room).yaw};
   }

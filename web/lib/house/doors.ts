@@ -1,11 +1,11 @@
 import {toLocal} from './placement';
-import {RADIUS} from './navigation';
+import {EYE_HEIGHT,RADIUS} from './navigation';
 import type {Placement, RoomDefinition, Walker, DoorLeaf} from './types';
 
 export function leafAngle(leaf:DoorLeaf,amount:number){return (amount-1)*leaf.openAngle;}
 /** The exported rest pose is open. Rotate the walker back into that pose for an exact oriented-box test. */
 export function touchesLeaf(p:Walker,leaf:DoorLeaf,amount:number,radius=RADIUS){
- if(p.height>=leaf.max[2]||p.height+1.62<=leaf.min[2])return false;
+ if(p.height>=leaf.max[2]||p.height+EYE_HEIGHT<=leaf.min[2])return false;
  const a=-leafAngle(leaf,amount),c=Math.cos(a),s=Math.sin(a),dx=p.x-leaf.hinge[0],dy=p.y-leaf.hinge[1];
  const x=leaf.hinge[0]+c*dx-s*dy,y=leaf.hinge[1]+s*dx+c*dy;
  const qx=Math.max(leaf.min[0],Math.min(leaf.max[0],x)),qy=Math.max(leaf.min[1],Math.min(leaf.max[1],y));

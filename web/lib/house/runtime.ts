@@ -3,9 +3,11 @@ import {createDoors} from './doors';
 import data from './generated.json' with {type:'json'};
 import {adapters} from './adapters.generated';
 import {toLocal,toWorld} from './placement';
-import {RADIUS} from './navigation';
+import {blocksWalker,descendingHeight,RADIUS} from './navigation';
 import {createPortals,mapThrough,portalCoordinates,mapPlacement,type Portal} from './portals';
 import type {Walker,Navigation,Placement,Point,RoomDefinition,HouseData} from './types';
+
+const PLANE_EPSILON=1e-7;
 
 export function createHouseRuntime(previewId?:string|null,source:HouseData=data){
  const requested=source.rooms.find(r=>r.id===previewId),preview=requested?.previewOnly?requested:undefined;
@@ -27,6 +29,10 @@ export function createHouseRuntime(previewId?:string|null,source:HouseData=data)
  }
  const poolState={drained:false};
  const poolNavigation=createPoolNavigation(()=>poolState.drained);
+ const obstacles=new Map(rooms.map(room=>{
+  const g=definitions[room.definition].geometry;
+  return [room.id,[...(g?.doorObstacles??[]),...(g?.walkObstacles??[])]];
+ }));
  const doors=createDoors(rooms,definitions,(room,port,p)=>{
   if(graph.spaceOf(room.id)===activeSpace)return p;
   const edge=doorPortal(room,port);return edge?mapThrough(p,edge):null;
@@ -42,11 +48,7 @@ export function createHouseRuntime(previewId?:string|null,source:HouseData=data)
   if(doors.blocks(walker))return;
   for(const room of graph.members(activeSpace)){
    const local=toLocal(walker,room);
-   for(const box of definitions[room.definition].geometry?.doorObstacles??[]){
-    if(local.height>=box.max[2]||local.height+1.62<=box.min[2])continue;
-    const x=Math.max(box.min[0],Math.min(box.max[0],local.x)),y=Math.max(box.min[1],Math.min(box.max[1],local.y));
-    if(Math.hypot(local.x-x,local.y-y)<RADIUS)return;
-   }
+   if(obstacles.get(room.id)!.some(box=>blocksWalker(local,box)))return;
   }
   for(const room of graph.members(activeSpace)){
    if(!isLoaded(room.id))continue;
@@ -58,7 +60,14 @@ export function createHouseRuntime(previewId?:string|null,source:HouseData=data)
   for(const edge of graph.outgoing(activeSpace)){
    if(!isLoaded(edge.from.room.id)||!isLoaded(edge.to.room.id)||!nearOpening(walker,edge))continue;
    const q=portalCoordinates(walker,edge);
-   if(q.along<=.001||edge.continuous)return {room:edge.from.room,height:edge.from.point.height,zone:adapters[definitions[edge.from.room.definition].navigation].zone(toLocal(walker,edge.from.room))};
+   // A continuous opening has two candidates. Only the side underfoot owns the walker.
+   if(q.along>PLANE_EPSILON)continue;
+   if(edge.continuous&&Math.abs(q.along)<=PLANE_EPSILON&&edge.from.room.id!==activeRoom)continue;
+   const room=edge.from.room,def=definitions[room.definition],local=toLocal(walker,room);
+   // Keep following the ramp through the wall inset all the way to the portal plane.
+   const slope=descendingHeight(local,def.geometry?.descendingStairs);
+   const height=slope===undefined?edge.from.point.height:slope+room.position[2];
+   return {room,height,zone:adapters[def.navigation].zone(local)};
   }
  }
  const navigation:Navigation={canStand:(p,h=0)=>Boolean(support(p,h)),floorHeight:(p,h=0)=>support(p,h)?.height??NaN,zone:p=>support(p,p.height)?.zone??definitions[rooms.find(r=>r.id===activeRoom)!.definition].label};
@@ -69,9 +78,9 @@ export function createHouseRuntime(previewId?:string|null,source:HouseData=data)
    const q={x:p.x+x,y:p.y+y,height:p.height};
    for(const edge of graph.outgoing(activeSpace)){
     const before=portalCoordinates(p,edge),after=portalCoordinates(q,edge);
-    if(before.along>1e-7||after.along<=1e-7||!nearOpening(q,edge))continue;
+    if(before.along>PLANE_EPSILON||after.along<=PLANE_EPSILON||!nearOpening(q,edge))continue;
     if(!isLoaded(edge.from.room.id)||!isLoaded(edge.to.room.id)||doors.blocks(q))return false;
-    if(edge.continuous){activeRoom=edge.to.room.id;break;}
+    if(edge.continuous)break; // support() selects the owner once the move succeeds.
     const mapped=mapThrough(q,edge),oldRoom=activeRoom;
     activate(edge.to.room.id);
     const floor=support(mapped,mapped.height);

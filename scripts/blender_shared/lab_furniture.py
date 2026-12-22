@@ -6,9 +6,10 @@ from .furnishings import curved_line
 def cylinder(g,name,a,b,r,color,segments=20):
  a,b=Vector(a),Vector(b);o=g.cyl(name,(0,0,0),r,(b-a).length,color,segments);o.rotation_euler=(b-a).to_track_quat('Z','Y').to_euler();o.location=(a+b)/2;return o
 
-def pipe(g,name,points,r=.055,color='cyan',collars=True):
+def pipe(g,name,points,r=.055,color='cyan',collars=True,*,solid=False):
  for a,b in zip(points,points[1:]):
-  cylinder(g,name,a,b,r,color)
+  segment=cylinder(g,name,a,b,r,color)
+  if solid:segment['walk_obstacle']=True
   if collars:
    va,vb=Vector(a),Vector(b);axis=(vb-va).normalized()
    for t in [.08,.92]:

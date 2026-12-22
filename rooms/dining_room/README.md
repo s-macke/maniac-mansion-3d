@@ -37,7 +37,7 @@ This folder contains the builder, furnishing recipe, authored `room.json` and do
 
 ## Furnishing validation and download
 
-The furnished optimized GLB is 1,104,980 bytes (277,881 bytes with gzip). The existing unlit vertex-color bake keeps soft shading in the browser without runtime lights. Original painting/stain pixels use color-run geometry; no extra texture download is needed.
+The furnished GLB measures 1,367,812 bytes after optimization and 352,485 bytes with gzip. Baked vertex colors provide soft shading without runtime lights. Color-run geometry preserves the painting and stain pixels without an extra texture download.
 
 The static build, typecheck, catalog check and 15 focused collision, connection and actual-GLB checks pass, including the retained kitchen facade clearance.
 Desktop Chrome also renders all three furnished rooms without page errors and walks a clear aisle in each; the resulting screenshots were inspected. No physical-mobile validation was run.

@@ -1,3 +1,4 @@
+import {mobileTest,touchRoute} from './touch-route';
 import {test,expect} from '@playwright/test';
 import {createHouseRuntime} from '../lib/house/runtime';
 import {toWorld} from '../lib/house/placement';
@@ -44,19 +45,17 @@ test('exterior browser entry walks up the steps through visible front doors and 
  await page.keyboard.press('r');await expect.poll(async()=>(await state()).x).toBeCloseTo(-21.4,2);
  expect(errors).toEqual([]);
 });
-test('mobile touch can climb the exterior steps and enter the hall',async({browser})=>{
+mobileTest('mobile touch can climb the exterior steps and enter the hall',async({page})=>{
  test.setTimeout(120000);
- const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await context.newPage();
- await page.goto(process.env.WALKTHROUGH_URL||'http://127.0.0.1:5173');
- await expect(page.getByRole('button',{name:'Forward',exact:true})).toBeVisible({timeout:45000});
- const cdp=await context.newCDPSession(page),button=(await page.getByRole('button',{name:'Forward',exact:true}).boundingBox())!;
+ const {state,forward,errors}=await touchRoute(page);
  await page.screenshot({path:'test-results/exterior-mobile.png'});
- await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:button.x+button.width/2,y:button.y+button.height/2,id:1}]});
- await expect(page.getByRole('button',{name:'Open front doors',exact:true})).toBeVisible({timeout:45000});
- await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- await page.getByRole('button',{name:'Open front doors',exact:true}).tap();
- await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:button.x+button.width/2,y:button.y+button.height/2,id:1}]});
- try{await expect.poll(async()=>JSON.parse(await page.locator('.viewport').getAttribute('data-walker')||'{}').x,{timeout:45000}).toBeGreaterThan(-4.9);}finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+ const action=page.getByRole('button',{name:'Open front doors',exact:true});
+ await forward(()=>expect(action).toBeVisible({timeout:45000}));
+ await action.tap();
+ await expect(page.locator('.door-action')).toContainText('Close front doors');
+ await expect.poll(async()=>(await state()).movingDoors).not.toContain('hall:front_doors');
+ await forward(()=>expect.poll(async()=>(await state()).x,{timeout:45000}).toBeGreaterThan(-4.9));
+ expect(errors).toEqual([]);
  await expect(page.getByRole('heading',{name:'Entrance hall',exact:true})).toBeVisible();
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await context.close();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

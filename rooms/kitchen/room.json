@@ -63,7 +63,7 @@
       "width": 1.3,
       "height": 2.83,
       "state": "open",
-      "destination": "connected_hall"
+      "destination": "hall"
     },
     {
       "id": "dining_door",

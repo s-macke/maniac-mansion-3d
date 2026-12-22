@@ -10,7 +10,7 @@ The existing shared ladder and ceiling hatch retain their continuous portal conn
 
 Rebuild with `./docker-build.sh room radio_bedroom`. Generated Blender scenes, GLBs and previews live under `generated/`. Review at `http://127.0.0.1:5174/?room=radio_bedroom`. See [upper-floor layout](../../docs/upper_floor.md) for door ownership and provisional dimensions.
 
-The optimized room model is 675,488 bytes (219,477 bytes with gzip).
+The optimized room model is 675,116 bytes (220,989 bytes with gzip).
 
 
 ### Artwork detail review

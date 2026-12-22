@@ -30,6 +30,10 @@
     "pitch": 0.04
   },
   "geometry": {
+    "planters": [
+      {"x": -2.25, "y": 4.99, "radius": 0.51},
+      {"x": 2.10, "y": 4.75, "radius": 0.51, "leafReach": {"1": 0.39, "4": 0.42, "5": 0.42}}
+    ],
     "stair": {
       "segments": 21,
       "rise": 3.36,
@@ -160,7 +164,7 @@
       "width": 1.9,
       "state": "open",
       "destination": "security_hall",
-      "height": 2.72
+      "height": 2.95
     }
   ],
   "bake": {

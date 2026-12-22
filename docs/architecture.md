@@ -9,7 +9,8 @@ The house is assembled from independently editable architectural units. Room bac
 | Room shape, furnishings, source-pixel details | `rooms/<unit>/build.py`; generated `.blend` edits are not source changes |
 | Asset version, bounds, spawn, ports, lighting settings | `rooms/<unit>/room.json` |
 | Position, rotation, elevation, or connection between units | `house/layout.json` |
-| Room floor and furniture collision | `web/lib/rooms/<unit>.ts` |
+| Room floor, stairs and authored furniture footprints | `rooms/<unit>/room.json` and `web/lib/rooms/<unit>.ts` |
+| Bounds of projecting details, rails and shared ladders | Room builders, `scripts/blender_shared/collision.py` and `scripts/blender_shared/ladder_assets.py` |
 | Rectangular shell setup, floors, ceilings, side door openings and reference markers | `scripts/blender_shared/shell.py` |
 | Optional shell furnishing callback; room-specific solid interiors | `scripts/blender_shared/layout_shell.py`, `rooms/<room>/build.py` and optional `interior.py` |
 | Raised panels, curved trim and original-art pixel-color runs | `scripts/blender_shared/furnishings.py` |
@@ -18,7 +19,9 @@ The house is assembled from independently editable architectural units. Room bac
 | Room spaces, portal transforms, movement and asset loading | `web/lib/house/` |
 | Mouse, keyboard, touch controls and interface | `web/components/walkthrough.tsx` |
 
-`rooms/connected_hall/entrance.py` generates the entrance geometry in memory as the first stage of the hall builder. The complete hall is generated directly, without an intermediate Blender base scene. New rooms use the shared helpers directly. `scripts/model_connected_hall.py` is a compatibility wrapper for the current hall builder.
+`rooms/connected_hall/entrance.py` generates the entrance geometry in memory as the first stage of the hall builder. The hall package’s `geometry` defines the staircase dimensions and planter centres. The builder records the exact edges of all 21 treads in the generated `stairEdges` array. The browser uses those edges for walking and derives the stair centreline from their midpoints. Rail clearance uses the height along the stair segment, so an edge that also lies above the ground floor keeps the correct elevation. New rooms use the shared helpers directly. `scripts/model_connected_hall.py` is a compatibility wrapper for the current hall builder.
+
+Most rectangular rooms delegate their navigation to `web/lib/rooms/shell-navigation.ts`. For a mesh that projects into a walkable path, set `obj['walk_obstacle'] = True` in the builder. Call `collect_obstacles(config)` after placement and wall mirroring, before `save_generated(config)`. The shared layout builder already does this. A leaning mesh can specify `walk_top` in room metres to bound the part a walker can reach. The generated `geometry.walkObstacles` contains room-local bounds, or kit-local bounds with a position and yaw for ladders. The house runtime checks these against the 24 cm walking radius and the vertical span up to the 1.62 m eye height, including at doorway insets.
 
 ## Coordinates and connections
 
@@ -26,13 +29,13 @@ All package coordinates use metres, Blender X/Y for the floor and Z for height. 
 
 Each port has a unique name within its package, local position at the centre of its threshold, outward horizontal unit vector, width, and state. Hall ports are named after their physical locations. The right-side port connects to the living room and the entrance connects to the exterior; unused ports remain closed. Matching `PORT_*` markers are saved in each room source. The internal hall staircase needs no inter-unit port.
 
-A house connection has the form:
+The hall connects to the living room through this pair of ports.
 
 ```json
-{"a":{"instance":"hall","port":"right_side"},"b":{"instance":"living","port":"entrance"}}
+{"a":{"instance":"hall","port":"right_side"},"b":{"instance":"living_room","port":"left_door"}}
 ```
 
-The current connection uses the hall’s right-side port and the living room’s left door. Connections use open ports with matching widths and explicit aperture heights. Across independent spaces, runtime portal transforms align their endpoints and opposing normals. Inside an explicit continuous space, the transformed positions and normals must already agree; the check command validates that alignment and rejects duplicate endpoints. Opening a connection also requires swinging the physical door leaf clear and updating its collision in the room geometry and navigation; changing the JSON alone does not cut walls or animate doors.
+The catalog validates finite port coordinates, unit normals and positive dimensions. Connected vertical openings must agree in width and height within 2 cm. Hatches require opposing vertical normals. Their widths must match within 2 cm and their depths within 1 mm. A port’s optional `destination` names the other house instance, such as `hall`. Across independent spaces, runtime portal transforms align their endpoints and opposing normals. In a continuous space the check command verifies that transformed positions and normals agree. It also rejects duplicate endpoints. The room geometry must leave an actual opening, with enough space for the walker and any swinging leaf.
 
 ## Commands
 
@@ -40,17 +43,21 @@ From the project root:
 
 ```bash
 python3 scripts/build.py list
-python3 scripts/build.py check
 python3 scripts/build.py room connected_hall
+python3 scripts/build.py check
 ./walkthrough.sh build
 ./walkthrough.sh
 ```
 
-Build changes only the selected room's editable output. Bake reads its configuration and writes its baked Blender file, previews, and GLB. Keep the current source, bake, export and previews named by `room.json`. Superseded iterations have been removed; temporary comparisons should not accumulate in the project.
+The room command updates the selected room and any shared kit that needs rebuilding. Bake reads its configuration and writes its baked Blender file, previews, and GLB. Keep the current source, bake, export and previews named by `room.json`. Keep temporary comparisons outside the project.
 
 Set `BLENDER_BIN` to select Blender locally, or use `./docker-build.sh` for the included toolchain. All output paths point into `generated/`; builders do not write into source folders.
 
 Website build/dev commands validate and copy active assets automatically. `web/lib/house/generated.json`, `adapters.generated.ts`, and `web/public/models/<unit>/` are generated; edit room packages and the house layout instead. Superseded asset copies have been removed.
+
+### Doorway previews
+
+The doorway preview scripts use [the assembly renderer](../scripts/blender_shared/assembly.py) to load only the rooms needed for each view. Choose a separate group for spaces that overlap, as in [the landing and library](../scripts/preview_first_floor.py). In an open view, only doors between rooms in that group open. A camera specifies an eye position, aim point and expected room beyond the doorway. Use `None` for an overview. Nine rays check for objects within 50 cm of the camera and verify that a targeted view shows a closed leaf or the room beyond the open door.
 
 ## Read-only surface audit
 
@@ -92,7 +99,11 @@ Room spaces are explicit in the runtime. The combined hall remains a single spac
 
 ## Download optimization
 
-`scripts/build.py sync` runs `optimize_baked_glb.py`: removes normals from these unlit meshes, removes unused buffers, welds identical position/color pairs, and uses 16-bit indices where possible. It verifies the exact positions and floating-point colors at every indexed triangle corner, including winding. No geometry simplification or color quantization is used. Original exports and Blender files are retained.
+The room build and `scripts/build.py sync` share `optimize_baked_glb.py`. It removes unused buffers and normals from the unlit meshes, welds identical position/color pairs and verifies the exact position, color and winding of every indexed triangle corner. WebGL reserves index 65,535 for primitive restart in 16-bit buffers, so a mesh whose largest index reaches that value uses 32-bit indices.
+
+Each `*_compact.glb.json` report records the source, optimizer, compact GLB and gzip digests. A missing or mismatched output triggers fresh optimization and verification. An unchanged sync skips recompression and leaves matching files in place, including the browser models, originals and generated registry.
+
+Room READMEs give sizes measured in a local build. Blender can emit the same triangles in a different order on a fresh bake, which can change the gzip size slightly. Use `optimized_bytes` and `gzip_bytes` in the generated report for exact sizes in your build. The [download test](../web/tests/downloads.spec.ts) checks the served bytes against those files and enforces the room budgets.
 
 The local server negotiates the generated `.glb.gz` sidecars through `Accept-Encoding`, with a plain optimized GLB fallback. Another static host must enable gzip or equivalent compression to achieve the same download sizes.
 
@@ -120,18 +131,18 @@ To reuse this for another connected standard door, tag its leaf and decorations,
 Door collision checks precede both room support and the portal bridge. Swings use small angular steps and pause before reaching the walker, including for double doors. The browser adds no lights or real-time shadows; baked shading on moving leaves is a deliberate approximation.
 
 
-## Empty kitchen / layout-first phase
+## Kitchen and gallery
 
-New rooms are built as empty shells with doors before interior detail. Existing completed rooms remain intact. `rooms/kitchen` is the first package in this phase. It uses the room 007 EGA palette, a 3.12 m ceiling and a ground-level connection behind the hall via `rear_left`. The hall exports the `Door_kitchen` hinge for the shared interaction/collision system.
+New rooms begin as empty shells with doors for layout review. The [furnished kitchen](../rooms/kitchen/README.md) uses the room 007 EGA palette, a 3.12 m ceiling and a ground-level connection behind the hall via `rear_left`. The hall exports the `Door_kitchen` hinge for the shared interaction/collision system.
 
 The kitchen's entry end is below the existing gallery. Room-local navigation rejects the other storey's elevation, and the ceiling ends at z=3.16, flush with the gallery slab underside. Its far door now connects to the dining room through an interactive leaf owned by the kitchen. Shell bounds and physical door positions are stored in the room configuration rather than embedded in the house placement.
 
 
 ## Shared standard door kit (current)
 
-`shared/doors/build.py` produces `standard_doors_v1.blend` and one GLB with twelve meshes and one unlit vertex-color material. Standard leaves and frames across the indoor rooms reference this library through `geometry.sharedAssets`; double doors compose two mirrored/scaled leaf instances. The security door, pantry mesh door and entrance transom also come from the library.
+`shared/doors/build.py` produces `standard_doors_v1.blend` and one GLB with fourteen meshes and one unlit vertex-color material. Standard leaves and frames across the indoor rooms reference this library through `geometry.sharedAssets`; double doors compose two mirrored/scaled leaf instances. The security door, pantry mesh door and entrance transom also come from the library.
 
-Current room assets are hall v6, living room v4, exterior v3, kitchen v4 and dining room v1. Superseded exports, builders and configurations have been removed. Shared appearances use neutral edge shading rather than baking a different lighting pattern into each copy; rooms still use their existing static-light bake. Frame and panel proportions scale with the doorway.
+The shared kit uses neutral edge shading so a door can appear in rooms with different lighting. Each room retains its static lighting bake. Frame and panel proportions scale with the doorway.
 
 The source helper `blender_shared/door_assets.py` replaces construction meshes with shared Blender mesh data and writes placement matrices. The bake keeps those objects for editable previews and shadow queries but omits them from room GLBs. Runtime `shared-assets.ts` maps Blender coordinates to Three.js, shares geometry/material references, and batches static instances. Dynamic leaves retain named hinge groups and the existing collision state. Negative mirror transforms are placed on static batch objects, leaving instance matrices positive.
 
@@ -142,18 +153,18 @@ The loader caches one promise per shared library URL, waits for attachment befor
 
 `shared/ladders/build.py` provides one reusable rail/rung section. Generated room manifests declare the named `sharedAssetLibraries.ladders` URL and instances with `library: ladders`; existing door instances retain their default library. The loader waits for all required libraries and caches each once. Ladder sections use the same static instancing and disposal rules as door frames.
 
-[Horizontal hatch portals and guided climbing](ladders.md) connect the heart and radio bedrooms to independent upper shells. Slab openings belong to room geometry; connections and safe climb landings belong to `house/layout.json`.
+[Five hatch routes](ladders.md) use the shared ladder kit. The room geometry supplies the slab openings. `house/layout.json` supplies the connections and safe climb landings.
 
 ### Interior/exterior clearance
 
 The current kitchen uses a shell depth of 5.55 m while retaining its placement and door ports. Its exterior-facing surface is at world x=-6.37, 3 cm behind the facade's inner face at x=-6.4. Room shells must clear the complete exterior wall thickness, not merely offset a coplanar outer face. Validate the exported bounds when placing additional shells near the facade.
 
 
-### Dining-room shell
+### Dining room and pantry
 
-`rooms/dining_room` is an independent empty room 037 package. It continues straight beyond the kitchen at `(-0.82,28.9,0)`, yaw `pi/2`, with a 19.2 × 5.55 m footprint and 3.12 m ceiling. Kitchen v4 owns the shared connecting leaf; dining owns its frame and the interactive pantry door. The door library now contains twelve meshes, including the distinctive door designs. The house has 34 room GLBs plus shared door and ladder kits.
+The [dining room](../rooms/dining_room/README.md) follows background 037. It continues straight beyond the kitchen at `(-0.82,28.9,0)`, yaw `pi/2`, with a 19.2 × 5.55 m footprint and 3.12 m ceiling. The kitchen owns the connecting leaf. The dining room owns its frame and the interactive pantry door. Both dining cameras look down the aisles beside the high-backed chairs.
 
-Pantry room 036 is connected beyond dining at `(-0.82,41.7,0)`, yaw `pi/2`. Its gray shell retains the rear blue mesh door as a closed, unassigned pool-route placeholder. See [the pantry package](../rooms/pantry/README.md).
+Pantry room 036 is connected beyond dining at `(-0.82,41.7,0)`, yaw `pi/2`. The pantry owns the rear blue mesh door to the pool. It starts closed. See [the pantry package](../rooms/pantry/README.md).
 
 ## Shared shell helpers
 
@@ -165,7 +176,7 @@ These are optional functions, not a required template for every room. The pool, 
 
 `rooms/pool` is an independent outdoor unit based on room 006, connected to the pantry rear door. Its filled pool and perimeter are collision boundaries; walking is on the deck. The pantry uses `register_hinged` for the shared mesh-door leaf and keeps its matching frame static. Placement and dimensions are provisional; see [pool package](../rooms/pool/README.md).
 
-The [garage and forecourt](../rooms/garage/README.md) connect through the far pool fence opening. Room 016 includes an outdoor approach and a covered empty bay; the exact path placement is provisional.
+The [garage and forecourt](../rooms/garage/README.md) connect through the far pool fence opening. Room 016 includes an outdoor approach, a parked car in the covered bay and a floor hatch to the meteor chamber. The exact path placement is provisional.
 
 The [library and complete furnished landing-floor layout](first_floor.md) are connected: art studio, music room, security corridor, medical room and arcade. All connecting doors start closed. The higher storeys are connected as documented in `upper_floor.md`; the library spiral staircase remains decorative without an assigned destination.
 

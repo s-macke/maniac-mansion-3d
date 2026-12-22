@@ -22,16 +22,24 @@ mat=bpy.data.materials.new('Shared_EGA_vertex_color');mat.use_nodes=True
 n=mat.node_tree.nodes;n.clear();attr=n.new('ShaderNodeVertexColor');attr.layer_name='Col';e=n.new('ShaderNodeEmission');out=n.new('ShaderNodeOutputMaterial');mat.node_tree.links.new(attr.outputs['Color'],e.inputs['Color']);mat.node_tree.links.new(e.outputs[0],out.inputs[0])
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from designs import pool_door,security_door,entrance_transom,concealed_panel,grating_leaf,artwork_leaf,dungeon_reinforced_leaf
+def new_parts(builder,*args):
+ # Keep construction order when merging polygons into the exported mesh.
+ before=set(col.objects)
+ builder(geo,*args)
+ bpy.context.view_layer.update()
+ return [obj for obj in col.objects if obj not in before]
+
 parts=[('Standard_leaf',leaf),('Standard_plain_leaf',[o for o in leaf if not o.name.startswith('Template_knob')]),('Standard_frame',frame)]
-before=set(col.objects);pool_door(geo);bpy.context.view_layer.update();pool_parts=list(set(col.objects)-before)
+pool_parts=new_parts(pool_door)
 parts.extend([('Pool_leaf',[o for o in pool_parts if 'jamb' not in o.name]),('Pool_frame',[o for o in pool_parts if 'jamb' in o.name])])
-before=set(col.objects);security_door(geo,ROOT);bpy.context.view_layer.update();security_parts=list(set(col.objects)-before)
+security_parts=new_parts(security_door,ROOT)
 parts.extend([('Security_leaf',[o for o in security_parts if not o.name.startswith('Security_door_frame')]),('Security_frame',[o for o in security_parts if o.name.startswith('Security_door_frame')])])
-for name,build in [('Entrance_transom',lambda:entrance_transom(geo)),('Concealed_leaf',lambda:concealed_panel(geo,ROOT)),('Grating_leaf',lambda:grating_leaf(geo))]:
- before=set(col.objects);build();bpy.context.view_layer.update();parts.append((name,list(set(col.objects)-before)))
+parts.extend([('Entrance_transom',new_parts(entrance_transom)),
+              ('Concealed_leaf',new_parts(concealed_panel,ROOT)),
+              ('Grating_leaf',new_parts(grating_leaf))])
 for name,bg,crop in [('Dungeon_leaf','004',(482,18,524,102)),('Lab_leaf','030',(584,16,617,114)),('Metal_leaf','031',(378,18,391,109))]:
- before=set(col.objects);artwork_leaf(geo,ROOT,bg,crop);bpy.context.view_layer.update();parts.append((name,list(set(col.objects)-before)))
-before=set(col.objects);dungeon_reinforced_leaf(geo,ROOT);bpy.context.view_layer.update();parts.append(('Dungeon_reinforced_leaf',list(set(col.objects)-before)))
+ parts.append((name,new_parts(artwork_leaf,ROOT,bg,crop)))
+parts.append(('Dungeon_reinforced_leaf',new_parts(dungeon_reinforced_leaf,ROOT)))
 for name,objects in parts:
  vs=[];fs=[];cs=[]
  for o in objects:

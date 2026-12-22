@@ -35,9 +35,9 @@ All designs use the same unlit vertex-color material and neutral edge shading. T
 
 The browser loads one library for the house. Tests cover geometry reuse, mirrored instances, door collision and targeting, one library request, room reload and resource disposal. Open/closed Blender previews live in `generated/previews/assembly/`. The full-house door preview resolves each hinge through its shared leaf's `door_node` metadata, since Blender can rename duplicate objects when appending independent rooms into one scene.
 
-The optimized library is shared across the house. Regenerate exports with `scripts/rooms.py sync`. The wooden leaf/frame triangles and colors were checked against their previous exports; security-door and transom placement were checked against the previous hall source.
+The builder collects parts in Blender collection order so exported faces have a stable order. Regenerate the library with `python3 scripts/build.py doors` and update browser copies with `python3 scripts/build.py sync`. The pool door’s mirrored parts use name order so independent exports produce the same GLB bytes.
 
-Validation after extraction: Blender geometry/placement checks and room previews pass; runtime tests cover all thirteen library meshes, existing door interactions and lifecycle. Static build, typecheck and gzip download checks pass. Nothing was committed.
+Runtime tests cover all fourteen library meshes, door interactions and resource reuse. The [Blender scene checks](../../docs/rebuilding.md#local-verification) also verify that the cellar door clears the planters and both windowed hall leaves clear their surroundings.
 
 `register_hinged` attaches the mesh-door leaf with its hinge, open rest transform, collision bounds and initially closed state. Both faces share the same source design.
 
@@ -78,7 +78,7 @@ six owning rooms (`connected_hall`, `cellar`, `dungeon`, `outer_lab`, `main_lab`
 The door build additionally writes oblique `*_relief.png` close-ups under
 `generated/previews/shared/`. The saved `.blend` retains the full library layout.
 
-The revised compact library is 2,550,208 bytes (505,199 bytes gzip), shared once
+The revised compact library is 2,550,208 bytes (499,861 bytes gzip), shared once
 across the house. Validation covers relief on both faces, all moving mesh bounds,
 hinge/handle alignment, collision, opening state and shared-resource reuse. Twelve
 focused checks pass; a desktop browser review opened the reinforced door and

@@ -8,7 +8,7 @@ The right painted wall panel remains a shared `Concealed_leaf`, initially closed
 
 Rebuild with `./docker-build.sh room typewriter_room`. Generated Blender scenes, GLBs and previews live under `generated/`. Review at `http://127.0.0.1:5174/?room=typewriter_room`. See [upper-floor layout](../../docs/upper_floor.md) for door ownership and provisional dimensions.
 
-The optimized room model is 1,029,340 bytes (227,524 bytes with gzip); door and ladder kits are shared separately.
+The optimized room model is 1,027,912 bytes (227,456 bytes with gzip). Door and ladder kits are shared separately.
 
 
 ### Artwork detail review

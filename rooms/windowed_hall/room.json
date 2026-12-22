@@ -140,12 +140,14 @@
       {
         "port": "higher_floor",
         "wall": "back",
+        "hingeOffset": 0.11,
         "owner": true,
         "frame": true
       },
       {
         "port": "photo_door",
         "wall": "back",
+        "hingeOffset": 0.035,
         "owner": true,
         "frame": true
       }

@@ -2,6 +2,8 @@
 
 Original background: 017. A slightly angled grand piano with a solid black keybed supporting its keyboard, bench and vase sits among pink wall panels and white pilasters. The gramophone horn, stereo cabinet with a visible cassette and twin reel windows, and blue-screen television preserve the source silhouettes and EGA palette. The foreground wooden desk carries a black vinyl record with grooves and a gray label. Its inferred legs and depth leave a clear aisle behind it. The original wall-paint and blood pixels conform to the layered wall surfaces with a 1 mm offset to avoid flicker. Instruments and equipment are static scenery.
 
+The bench and both dado rails use their final mesh bounds for walking. The front rail and rotated seat leave a 58.85 cm aisle. The centre of the 48 cm wide walker can pass along local Y = 0.775 m.
+
 Connects through the right landing door, owned by the hall. Its front wall sits beyond the living-room ceiling footprint to avoid overlap.
 
 The inferred footprint is 8 × 3.95 m, with a 3.12 m ceiling. These dimensions and unseen walls are provisional. Placement and connections live in `house/layout.json`; [the first-floor guide](../../docs/first_floor.md) explains the complete addition.
@@ -24,7 +26,7 @@ This folder contains source builders, authored `room.json` and documentation. Or
 
 Furniture leaves the entry, circulation routes and any stair approaches clear. The original EGA palette and existing soft vertex-baked shading require no runtime GI. Rebuild with the existing room command; all Blender scenes, model files and previews remain generated outputs.
 
-Current furnished export: 361,896 bytes optimized, 105,230 bytes gzip. Download size includes furniture and source-art details; the existing shared door kit is cached separately.
+The furnished export is 462,052 bytes optimized and 132,077 bytes with gzip. The shared door kit is cached separately.
 
 Validation: the floor-wide 16 focused navigation/model/portal checks and five desktop Chrome furnishing checks pass, alongside the catalog check, static build and typecheck. Browser screenshots and Blender previews were inspected; physical-mobile performance was not measured.
 

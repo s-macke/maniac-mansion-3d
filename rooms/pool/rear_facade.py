@@ -45,7 +45,7 @@ def build(geo,port):
  for a,b in [(0,2),(2,1),(0,1)]:beam('Rear_gable_edge',v[a],v[b],.09,'lightblue')
  def hip(name,x,y,z,w,d,rise):
   v=[(x-w/2,y-d/2,z),(x+w/2,y-d/2,z),(x+w/2,y+d/2,z),(x-w/2,y+d/2,z),(x,y-d*.33,z+rise),(x,y+d*.33,z+rise)]
-  mesh(name,v,[(0,1,4),(1,2,5,4)],'blue');mesh(name+'_far',v,[(2,3,5),(3,0,4,5)],'lightblue')
+  geo.mesh_subset(name,v,[(0,1,4),(1,2,5,4)],'blue');geo.mesh_subset(name+'_far',v,[(2,3,5),(3,0,4,5)],'lightblue')
   for a,b in [(0,1),(1,2),(2,3),(3,0),(4,5)]:beam(name+'_edge',v[a],v[b],.09,'cyan')
  hip('Rear_main_roof',-2.45,5.5,7.36,5.7,19.9,1.6)
  # Modest offset tower and chimney echo the front silhouette, without copying its entrance.

@@ -31,12 +31,12 @@ The current furnished-room checks cover furniture collision and circulation, bot
 
 | Furnished package | Optimized GLB | Gzip download |
 |---|---:|---:|
-| Art studio (`plant_room`) | 240,736 B | 62,830 B |
-| Music room | 325,712 B | 92,805 B |
-| Security corridor | 1,092,024 B | 236,355 B |
-| Medical room | 369,516 B | 96,003 B |
-| Arcade | 403,404 B | 98,227 B |
+| Art studio (`plant_room`) | 359,340 B | 112,089 B |
+| Music room | 462,052 B | 132,077 B |
+| Security corridor | 1,811,528 B | 423,954 B |
+| Medical room | 370,692 B | 96,568 B |
+| Arcade | 477,420 B | 114,120 B |
 
-Current standalone previews are generated with each room build under `generated/previews/rooms/<id>/`. The assembly images from `scripts/preview_first_floor.py` document the earlier shell milestone and are not the furnished-room reference views.
+Each room build writes its furnished views to `generated/previews/rooms/<id>/`. [The first-floor preview script](../scripts/preview_first_floor.py) renders the landing and corridor separately from the living room and library. This keeps the exterior facade out of the art studio and the living room’s window scenery out of the music room. The paired open and closed views go to `generated/previews/assembly/`.
 
 The arcade now uses a 10.8 × 5.55 m footprint to reflect background 018’s long horizontal layout. Its six cabinets spread across the rear wall and the pinball table occupies the left end; its existing front-door portal remains fixed.

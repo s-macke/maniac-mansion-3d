@@ -67,6 +67,17 @@ ROWS = '''001|Front porch and grounds|Front facade, bottom of house|high|Central
 052|Damaged exterior fence / opening|Pool/garage exterior candidate|low|Possible altered exterior state; exact relation to 006/016 unresolved'''
 
 
+def label_font(size):
+    """Keep the Docker typeface when available on the local machine."""
+    try:
+        return ImageFont.truetype('DejaVuSans.ttf', size)
+    except OSError:
+        try:
+            return ImageFont.load_default(size=size)
+        except TypeError:  # Older Pillow has a single fixed-size default.
+            return ImageFont.load_default()
+
+
 def main():
     REF.mkdir(parents=True, exist_ok=True)
     metadata = {r.split('|')[0]:r.split('|')[1:] for r in ROWS.splitlines()}
@@ -90,8 +101,7 @@ def main():
         writer=csv.DictWriter(f,fieldnames=inventory[0].keys());writer.writeheader();writer.writerows(inventory)
     (OUT/'palette.json').write_text(json.dumps({'source':'All 51 supplied background PNGs; RGB bytes preserved exactly',
         'colors':[{'hex':'#%02X%02X%02X'%c,'rgb':list(c),'pixel_count':palette[c]} for c in sorted(palette)]},indent=2)+'\n')
-    font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',16)
-    small=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',13)
+    font, small = label_font(16), label_font(13)
     for group,items in [('main',[r for r in inventory if '/not_important/' not in r['file']]),
                         ('extra',[r for r in inventory if '/not_important/' in r['file']])]:
         for start in range(0,len(items),10):

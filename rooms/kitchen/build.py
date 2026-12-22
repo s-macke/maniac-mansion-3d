@@ -9,6 +9,7 @@ from blender_shared import shell
 from blender_shared.layout_shell import PALETTE
 from interior import furnish
 from blender_shared.door_assets import register
+from blender_shared.collision import collect_obstacles
 config=load_config(OUT/'room.json',prepare=True);g=config['geometry']
 ports={p['id']:p for p in config['ports']}
 colors={'blue':(0,0,168),'lightblue':(84,84,252),'black':(0,0,0),'brown':(168,84,0),'yellow':(252,252,84),'red':(168,0,0),'gray':(168,168,168)}
@@ -19,6 +20,7 @@ shell.side_door(geo,g,ports['dining_door'],1,'Dining_door',wall='blue',trim='bro
 furnish(geo,ROOT)
 from blender_shared.opposite_walls import apply as opposite_walls
 opposite_walls(geo,config)
+collect_obstacles(config)
 shell.reference(ROOT,config,collections,'007')
 geo.active='Cameras'
 geo.camera('01_Reference',(0,-9,3.4),(0,3,1.4),lens=27)

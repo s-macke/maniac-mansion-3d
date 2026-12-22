@@ -30,7 +30,7 @@ def furnish(g,c):
   disc(g,'Gauge_hub',x,3.752,.87,.030,'white',.014)
  for x in [-1.27,.08]:
   for z in [.56,1.10]:b('Gauge_panel_screw',(x,3.86,z),(.037,.02,.037),'cyan')
- pipe(g,'Console_left_cable',[(-1.43,4.08,.60),(-1.80,4.13,.60),(-2.05,4.39,.42),(-2.23,4.76,.42)],.045,'gray',False)
+ pipe(g,'Console_left_cable',[(-1.43,4.08,.60),(-1.80,4.13,.60),(-2.05,4.39,.42),(-2.23,4.76,.42)],.045,'gray',False,solid=True)
  b('Console_button_panel',(.54,3.846,.84),(.64,.035,.65),'cyan')
  for z,col in [(.61,'black'),(.82,'purple'),(1.04,'red')]:disc(g,'Console_button',.38,3.814,z,.065,col);b('Button_label',(.63,3.807,z),(.23,.018,.022),'black')
  # Original green screen is inset into a substantial three-dimensional housing.

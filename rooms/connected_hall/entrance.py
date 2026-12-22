@@ -4,8 +4,8 @@ from pathlib import Path
 from mathutils import Vector
 
 
-def build_entrance():
-    """Start a clean scene and create the original EGA entrance, without file outputs."""
+def build_entrance(geometry):
+    """Create the entrance and return the final tread edges for the gallery."""
     ROOT = Path(__file__).resolve().parents[2]
     bpy.ops.wm.read_factory_settings(use_empty=False)
     bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
@@ -161,18 +161,21 @@ def build_entrance():
     door('Right_side',.1,1.05,2.75,(6.4,3.25),-math.pi/2)
     
     active='Staircase'
-    # A broad staircase sweeps to the right toward the implied upstairs landing.
-    # Back wall ends at ceiling height; upper steps extend into the next room placeholder.
-    N=21;rise=3.36/N
+    # Export the actual tapered tread edges for the browser's floor and rail checks.
+    stair=geometry['stair']
+    N=stair['segments'];rise=stair['rise']/N
     centers=[]
     for i in range(N+1):
      t=i/N
-     centers.append(Vector((-.55+1.30*math.sin(t*math.pi*.80),2.15+4.13*t,0)))
-    widths=[2.10-.45*i/N for i in range(N+1)]
+     centers.append(Vector((stair['x']+stair['sweep']*math.sin(t*math.pi*stair['angle']),stair['y']+stair['length']*t,0)))
+    widths=[stair['width']-stair['taper']*i/N for i in range(N+1)]
     left=[];right=[]
     for i,p in enumerate(centers):
      tangent=(centers[min(i+1,N)]-centers[max(i-1,0)]).normalized();across=Vector((tangent.y,-tangent.x,0))
      left.append(p-across*widths[i]/2);right.append(p+across*widths[i]/2)
+    geometry['stairEdges']=[
+     {'left':{'x':a.x,'y':a.y},'right':{'x':b.x,'y':b.y}}
+     for a,b in zip(left,right)]
     for i in range(N):
      z=(i+1)*rise
      a,b,c,d=left[i],right[i],right[i+1],left[i+1]
@@ -209,7 +212,6 @@ def build_entrance():
       bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=.065,radius2=0,depth=.24,location=(p.x+dx,p.y,1.15));put(bpy.context.object,'Newel_gargoyle_crown','yellow')
      # Black pixel-like eyes on 3D finial.
      for dx in [-.055,.055]:box('Finial_eye',(p.x+dx,p.y-.126,1.02),(.035,.02,.035),'black')
-    box('Upper_landing_placeholder',(.74,6.35,3.28),(1.9,.55,.16),'brown')['destination']='011 landing, not modeled'
     
     # Pixel UV surface helper. Uses the packed, unchanged original image as an atlas.
     def pixel_face(name,rect,x,y,z,w,h):
@@ -246,7 +248,8 @@ def build_entrance():
     # Authentic pixel dial texture, kept as optional reference until its UV crop is verified.
     
     active='Plants'
-    def plant(x,y):
+    def plant(planter):
+     x,y=planter['x'],planter['y']
      cyl('Pot_foot',(x,y,.08),.24,.12,'purple')
      sphere('Purple_pot',(x,y,.37),(.40,.36,.38),'pink')
      cyl('Pot_rim',(x,y,.65),.30,.14,'purple')
@@ -254,13 +257,15 @@ def build_entrance():
      # A source-like belt around the pot.
      cyl('Pot_belt',(x,y,.34),.39,.06,'purple')
      for j in range(9):
-      t=j*math.tau/9;reach=.52+(j%3)*.11;top=1.15+(j%2)*.18
+      # Shorten only leaves facing the cellar door sweep or staircase.
+      reach=planter.get('leafReach',{}).get(str(j),.52+(j%3)*.11)
+      t=j*math.tau/9;top=1.15+(j%2)*.18
       start=Vector((x,y,.72));middle=Vector((x+math.cos(t)*reach*.5,y+math.sin(t)*reach*.5,top));end=Vector((x+math.cos(t)*reach,y+math.sin(t)*reach,top-.22))
       across=Vector((-math.sin(t),math.cos(t),0))*.10
       verts=[start,middle-across,end,middle+across,middle+Vector((0,0,.045))]
       obj=mesh('Angular_leaf',[tuple(v) for v in verts],[(0,1,4),(1,2,4),(2,3,4),(3,0,4)],'green')
       obj.data.materials.append(mats['lime']);obj.data.polygons[2].material_index=1
-    plant(-2.25,4.99);plant(2.10,5.05)
+    for planter in geometry['planters']:plant(planter)
     
     active='Pixel_ornaments'
     # Extract gray source gargoyles as opaque pixel relief. No rectangle/billboard background.
@@ -336,3 +341,4 @@ def build_entrance():
        area.spaces.active.region_3d.view_perspective='CAMERA';area.spaces.active.shading.type='MATERIAL'
     scene.render.resolution_x=1480;scene.render.resolution_y=600
     bpy.context.view_layer.update()
+    return left[-1],right[-1]

@@ -13,12 +13,15 @@ def cabinet(g,name,x,y,w,d,h,color='brown'):
  for inset,yy,col in [(0,0,'black'),(.045,-.015,'yellow'),(.09,-.03,'red'),(.14,-.045,color)]:
   g.box(name+'_panel',(x,y-d/2-.02+yy,h*.53),(w-.20-inset,.024,h*.67-inset),col)
 
-def bed(g,x,y,w=2.6,d=1.35,color='blue',frame='brown'):
+def bed(g,x,y,w=2.6,d=1.35,color='blue',frame='brown',*,open_ends=False):
  g.box('Bed_frame',(x,y,.31),(w,d,.42),frame)
  g.box('Bed_mattress',(x,y,.59),(w-.10,d-.06,.24),'white')
- g.box('Bed_cover',(x+.19,y,.63),(w-.48,d+.02,.25),color)
- g.box('Cover_front_drop',(x+.19,y-d/2-.025,.42),(w-.48,.055,.40),color)
+ # On an open frame the blanket must extend past the exposed mattress face.
+ overhang=.003 if open_ends else 0
+ g.box('Bed_cover',(x+.19+overhang/2,y,.63),(w-.48+overhang,d+.02,.25),color)
+ g.box('Cover_front_drop',(x+.19+overhang/2,y-d/2-.025,.42),(w-.48+overhang,.055,.40),color)
  g.sphere('Pillow',(x-w*.34,y,.79),(.37,d*.34,.12),color)
+ if open_ends:return
  for dx in [-w/2,w/2]:
   g.box('Bed_end',(x+dx,y,.57),(.13,d+.1,.85),frame)
   g.sphere('Bed_end_round',(x+dx,y,.98),(.068,(d+.1)/2,.16),frame)
@@ -30,7 +33,8 @@ def plant(g,x,y,height=1.45,color='cyan'):
   mid=(x+.2*math.cos(a),y+.2*math.sin(a),height*.84)
   curved_line(g,'Plant_stem',[start,mid,tip],.025,'green')
   side=(-math.sin(a)*.09,math.cos(a)*.09)
-  g.mesh('Plant_leaf',[mid,(mid[0]+side[0],mid[1]+side[1],mid[2]+.15),tip,(mid[0]-side[0],mid[1]-side[1],mid[2]-.06)],[(0,1,2,3)],'lime' if i%2 else 'green')
+  leaf=g.mesh('Plant_leaf',[mid,(mid[0]+side[0],mid[1]+side[1],mid[2]+.15),tip,(mid[0]-side[0],mid[1]-side[1],mid[2]-.06)],[(0,1,2,3)],'lime' if i%2 else 'green')
+  leaf['walk_obstacle']=True
 
 def chandelier(g,x,y,color='aqua'):
  g.cyl('Pendant_stem',(x,y,2.81),.03,.62,'black')

@@ -52,13 +52,14 @@ def furnish(g,c):
   profile=[(-w/2,-.10),(-w/2+.035,.08),(-w/2+.12,.12),(w/2-.08,.105),(w/2,.07),(w/2-.02,-.08),(w/2-.16,-.105)]
   n=len(profile);vs=[(xx,yy,zz) for yy in [-.0325,.0325] for xx,zz in profile]
   o=g.mesh('Window_board',vs,[tuple(range(n)),tuple(reversed(range(n,2*n)))]+[(j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n)],'yellow');o.location=(x,4.784-i*.003,z);o.rotation_euler.y=angle
+  o['walk_obstacle']=True
   for dx in [-w*.40,w*.40]:
    b('Board_nail',(x+dx*math.cos(angle),4.747-i*.003,z-dx*math.sin(angle)),(.024,.006,.032),'red')
  # The floor opening is now cut by the shell and connects to the den ladder shaft.
  # Actual projecting wire ends at the left broken-plaster opening.
  for dx,col in [(0,'red'),(.10,'blue')]:
-  curved_line(g,'Exposed_loose_wire',[(-2.86+dx,4.83,1.40),(-2.70+dx,4.75,1.41),(-2.62+dx,4.72,1.20),(-2.76+dx,4.68,1.09)],.027,col)
-  g.beam('Bare_wire_end',(-2.76+dx,4.68,1.09),(-2.76+dx,4.68,1.00),.014,'yellow')
+  curved_line(g,'Exposed_loose_wire',[(-2.86+dx,4.83,1.40),(-2.70+dx,4.75,1.41),(-2.62+dx,4.72,1.20),(-2.76+dx,4.68,1.09)],.027,col,solid=True)
+  g.beam('Bare_wire_end',(-2.76+dx,4.68,1.09),(-2.76+dx,4.68,1.00),.014,'yellow')['walk_obstacle']=True
  curved_line(g,'Lamp_pull_cord',[(-1.48,4.30,2.64),(-1.48,4.30,2.10)],.008,'black')
  b('Lamp_pull_end',(-1.48,4.30,2.08),(.06,.025,.025),'black')
  # Hanging fitting and cable, and a few physical rafter edges at the roof line.

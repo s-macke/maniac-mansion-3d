@@ -18,12 +18,7 @@ def furnish(g,p):
  x,y=14.65,7.25
  # Broad rounded pressure chamber over a narrow stepped pedestal, not a barrel.
  profile=[(.52,.025),(.53,.09),(.40,.15),(.39,.24),(.36,.28),(.36,.38),(.32,.42),(.32,.52),(.39,.60),(.51,.69),(.61,.84),(.65,1.03),(.62,1.22),(.52,1.43),(.33,1.58),(0,1.64)]
- verts=[];faces=[]
- for radius,z in profile:
-  verts.extend((x+radius*math.cos(i*math.tau/32),y+radius*math.sin(i*math.tau/32),bottom+z) for i in range(32))
- for j in range(len(profile)-1):
-  for i in range(32):faces.append((j*32+i,j*32+(i+1)%32,(j+1)*32+(i+1)%32,(j+1)*32+i))
- body=g.mesh('Reactor_pressure_chamber',verts,faces,'darkgray')
+ body=g.revolve('Reactor_pressure_chamber',x,y,[(r,r,bottom+z) for r,z in profile],'darkgray')
  body.data.materials.append(g.mats['gray'])
  for face in body.data.polygons:
   band=face.index//32

@@ -4,7 +4,7 @@ import sys,math,bpy
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'scripts'))
 from room_config import load_config,save_generated
 from blender_shared.shell import setup,reference
-from blender_shared.layout_shell import PALETTE
+from blender_shared.layout_shell import PALETTE,hatch_ring
 from blender_shared.ladder_assets import register
 c=load_config(Path(__file__).with_name('room.json'),prepare=True);g=c['geometry']
 scene,cols,geo=setup(PALETTE)
@@ -24,9 +24,11 @@ def clip(poly,axis,value,greater):
  for p,q in zip(poly,poly[1:]+poly[:1]):
   a=(p[axis]-value)*(1 if greater else -1);b=(q[axis]-value)*(1 if greater else -1)
   if a>=-1e-9:result.append(p)
-  if (a<0)!=(b<0):
+  # An endpoint on the cut is already emitted by its own edge.
+  if (a < -1e-9 and b > 1e-9) or (b < -1e-9 and a > 1e-9):
    t=a/(a-b);result.append(tuple(p[i]+t*(q[i]-p[i]) for i in range(3)))
- return result
+ # Tile corners can coincide with a vertex of the disk at float precision.
+ return [p for i,p in enumerate(result) if math.dist(p,result[i-1])>1e-6]
 # Tile and clip the floor disk around the rectangular access hole; no hidden slab spans it.
 hole=g['floorHoles'][0];circle=[point(i*math.tau/N,R,0) for i in range(N)]
 xs=sorted(set([-R+i*2*R/16 for i in range(17)]+[hole['x0'],hole['x1']]));ys=sorted(set([i*2*C/16 for i in range(17)]+[hole['y0'],hole['y1']]))
@@ -61,8 +63,7 @@ for angle in [g['slitAngle']-g['slitHalfAngle'],g['slitAngle']+g['slitHalfAngle'
   p=point(angle,R*math.cos(a),H+Z*math.sin(a));q=point(angle,R*math.cos(b),H+Z*math.sin(b))
   geo.beam('Slit_roof_lip',p,q,.065,'aqua')
 # Access opening has a shallow visible rim, but no cover or crossbars.
-for x in [hole['x0'],hole['x1']]:geo.box('Hatch_rim',(x,(hole['y0']+hole['y1'])/2,.025),(.065,hole['y1']-hole['y0']+.065,.05),'cyan')
-for y in [hole['y0'],hole['y1']]:geo.box('Hatch_rim',((hole['x0']+hole['x1'])/2,y,.025),(hole['x1']-hole['x0'],.065,.05),'cyan')
+hatch_ring(geo,'Hatch_rim',hole,0,.05,'cyan',width=.065)
 c['geometry']['sharedAssets']=[];c['geometry']['doors']=[];register(c,cols['Architecture'])
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from interior import furnish

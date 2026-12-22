@@ -15,8 +15,8 @@ def furnish(geo,c):
   for z in [.10,3.0]:b('Column_capital',(x,3.59,z),(.3,.26,.14),'white')
  for x in [-2.45,-.85,.75,2.35]:
   for inset,col in [(0,'purple'),(.035,'pink'),(.1,'purple'),(.125,'pink')]:b('Pink_wall_panel',(x,3.69-inset*.10,2.0),(1.35-2*inset,.028,1.91-2*inset),col)
- b('White_dado',(0,3.60,.43),(7.45,.12,.65),'white')
- b('Dado_rail',(0,3.52,.82),(7.5,.1,.075),'gray')
+ b('White_dado',(0,3.603,.43),(7.45,.12,.65),'white')
+ b('Dado_rail',(0,3.52,.82),(7.5,.1,.075),'gray')['walk_obstacle']=True
  for x in [-2.45,-.85,.75,2.35]:
   b('Dado_panel_outline',(x,3.531,.43),(1.33,.014,.49),'black')
   b('Dado_panel_inset',(x,3.519,.43),(1.25,.014,.41),'white')
@@ -43,7 +43,8 @@ def furnish(geo,c):
  for x in [-1.84,-1.70,-1.56]:
   geo.beam('Piano_pedal',(x,2.13,.20),(x,1.90,.12),.038,'brown')
   geo.sphere('Piano_pedal_tip',(x,1.88,.12),(.047,.085,.023),'yellow')
- b('Piano_bench',(-1.72,1.18,.48),(.94,.46,.13),'blue')
+ # The seat encloses all four legs in plan. Use its final rotated footprint.
+ b('Piano_bench',(-1.72,1.18,.48),(.94,.46,.13),'blue')['walk_obstacle']=True
  for x in [-2.09,-1.35]:
   for y in [1.02,1.34]:b('Bench_leg',(x,y,.24),(.07,.07,.48),'black')
  geo.sphere('Piano_vase',(-1.03,2.62,1.16),(.11,.11,.18),'lime');geo.cyl('Vase_neck',(-1.03,2.62,1.35),.055,.1,'green',12)

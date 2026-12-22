@@ -86,7 +86,7 @@ def furnish(geo,c):
   perp=(-.12*math.sin(a),.12*math.cos(a),.035)
   root=(px+.13*math.cos(a),py+.1*math.sin(a),z-.08)
   verts=[root,(end[0]+perp[0],end[1]+perp[1],end[2]+perp[2]),tip,(end[0]-perp[0],end[1]-perp[1],end[2]-perp[2]),(end[0],end[1],end[2]+.045)]
-  geo.mesh('Broad_plant_leaf',verts,[(0,1,4),(1,2,4),(2,3,4),(3,0,4),(4,1,0),(4,2,1),(4,3,2),(4,0,3)],'green')
+  geo.mesh('Broad_plant_leaf',verts,[(0,1,4),(1,2,4),(2,3,4),(3,0,4),(4,1,0),(4,2,1),(4,3,2),(4,0,3)],'green')['walk_obstacle']=True
   geo.beam('Leaf_rib',root,tip,.016,'lime')
  # The lower staircase arrives through the right-side portal behind this rail.
  # Carry the guard to the wall; reach the landing around its open left end.

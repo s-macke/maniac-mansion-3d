@@ -5,8 +5,10 @@ const c=manifest.definitions.front_exterior.geometry;
 export function floorHeight(p:Point){
  if(Math.abs(p.x)>c.halfWidth||p.y<c.front||p.y>0)return NaN;
  if(p.y>=c.porchFront)return Math.abs(p.x)<=8.3?0:NaN;
- if(p.y>=c.stairFront&&Math.abs(p.x)<=c.stairHalfWidth){
-  const step=Math.min(c.steps,Math.floor((p.y-c.stairFront)/(c.porchFront-c.stairFront)*c.steps)+1);
+ // World/local rotation can put the same tread edge a few ulps on either side.
+ const run=p.y-c.stairFront+1e-9;
+ if(run>=0&&Math.abs(p.x)<=c.stairHalfWidth){
+  const step=Math.min(c.steps,Math.floor(run/(c.porchFront-c.stairFront)*c.steps)+1);
   return c.ground*(1-step/c.steps);
  }
  return c.ground;

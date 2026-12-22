@@ -4,7 +4,9 @@ import type {HouseData, Placement, Port, Walker} from './types';
 export type PortalEnd={room:Placement;port:Port;space:string;point:Walker;normal:{x:number;y:number;height:number}};
 export type Portal={key:string;reverse:string;from:PortalEnd;to:PortalEnd;yaw:number;continuous:boolean};
 export function createPortals(house:HouseData){
- const spaceOf=(id:string)=>house.spaces?.find(g=>g.rooms.includes(id))?.id??id;
+ const spaces=new Map<string,string>();
+ for(const group of house.spaces??[])for(const id of group.rooms)spaces.set(id,group.id);
+ const spaceOf=(id:string)=>spaces.get(id)??id;
  const end=(ref:{instance:string;port:string}):PortalEnd=>{
   const room=house.rooms.find(r=>r.id===ref.instance)!;
   const port=house.definitions[room.definition].ports.find(p=>p.id===ref.port)!;
@@ -16,7 +18,18 @@ export function createPortals(house:HouseData){
   return [[a,b],[b,a]].map(([from,to],side)=>({key:`${i}:${side}`,reverse:`${i}:${1-side}`,from,to,
    yaw:from.port.kind==='hatch'?to.room.yaw-from.room.yaw:Math.atan2(-to.normal.y,-to.normal.x)-Math.atan2(from.normal.y,from.normal.x),continuous:from.space===to.space}));
  });
- return {portals,spaceOf,members:(space:string)=>house.rooms.filter(r=>spaceOf(r.id)===space),outgoing:(space:string)=>portals.filter(p=>p.from.space===space)};
+ // Membership and adjacency stay fixed while walking, including during door collision checks.
+ const roomsBySpace=new Map<string,Placement[]>(),edgesBySpace=new Map<string,Portal[]>();
+ for(const room of house.rooms){
+  const space=spaceOf(room.id);
+  if(!roomsBySpace.has(space))roomsBySpace.set(space,[]);
+  roomsBySpace.get(space)!.push(room);
+ }
+ for(const edge of portals){
+  if(!edgesBySpace.has(edge.from.space))edgesBySpace.set(edge.from.space,[]);
+  edgesBySpace.get(edge.from.space)!.push(edge);
+ }
+ return {portals,spaceOf,members:(space:string)=>roomsBySpace.get(space)??[],outgoing:(space:string)=>edgesBySpace.get(space)??[]};
 }
 export function mapThrough(p:Walker,portal:Portal):Walker{
  const c=Math.cos(portal.yaw),s=Math.sin(portal.yaw),x=p.x-portal.from.point.x,y=p.y-portal.from.point.y;

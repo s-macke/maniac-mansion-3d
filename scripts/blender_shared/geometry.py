@@ -39,6 +39,35 @@ class Geometry:
             me.materials.append(self.mats[mat] if isinstance(mat, str) else mat)
         return o
 
+    def mesh_subset(self, name, verts, faces, mat):
+        """Build one material's faces from a larger shared vertex list."""
+        used = sorted({i for face in faces for i in face})
+        remap = {i: j for j, i in enumerate(used)}
+        return self.mesh(name, [verts[i] for i in used],
+                         [tuple(remap[i] for i in face) for face in faces], mat)
+
+    def revolve(self, name, x, y, profile, mat, segments=32):
+        """Join (x radius, y radius, z) rings, using a triangle fan at each pole."""
+        verts, faces = [], []
+        previous = None
+        for rx, ry, z in profile:
+            start = len(verts)
+            if rx == ry == 0:
+                verts.append((x, y, z))
+                ring = [start] * segments
+            else:
+                for i in range(segments):
+                    angle = i * math.tau / segments
+                    verts.append((x + rx * math.cos(angle), y + ry * math.sin(angle), z))
+                ring = list(range(start, start + segments))
+            if previous is not None:
+                for i in range(segments):
+                    j = (i + 1) % segments
+                    face = (previous[i], previous[j], ring[j], ring[i])
+                    faces.append(tuple(dict.fromkeys(face)))
+            previous = ring
+        return self.mesh(name, verts, faces, mat)
+
     def beam(self, name, a, b, width, mat):
         a, b = (Vector(a), Vector(b))
         o = self.box(name, (a + b) / 2, (width, width, (b - a).length), mat)

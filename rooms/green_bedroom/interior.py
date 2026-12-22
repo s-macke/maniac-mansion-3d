@@ -7,10 +7,8 @@ from blender_shared.bedroom_furniture import bed,cabinet,finish
 ROOT=Path(__file__).resolve().parents[2]
 @rear_anchored(5.1)
 def furnish(g,c):
- b=g.box;bed(g,-2.10,3.78,2.75,1.58,'lime','gray')
+ b=g.box;bed(g,-2.10,3.78,2.75,1.58,'lime','gray',open_ends=True)
  # This bed has an open metal frame, unlike the two wooden beds.
- for o in list(bpy.data.objects):
-  if o.name.startswith('Bed_end'):bpy.data.objects.remove(o,do_unlink=True)
  for x in [-3.475,-.725]:
   curved_line(g,'Metal_bed_end',[(x,2.98,.90),(x,3.20,1.02),(x,4.36,1.02),(x,4.58,.90)],.045,'gray')
  # Repeat irregular red/green EGA flecks across top and hanging blanket.

@@ -10,7 +10,7 @@ The shared floor hatch returns to the radio bedroom. The left speaker is placed 
 
 Simple geometry and baked vertex colors preserve the EGA style without runtime lighting. Static furniture uses authored collision footprints; room placements and portal destinations are unchanged.
 
-The optimized room model is 506,756 bytes (129,030 bytes with gzip).
+The optimized room model is 622,036 bytes (166,418 bytes with gzip).
 
 
 ### Artwork detail review

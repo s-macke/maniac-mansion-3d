@@ -2,6 +2,8 @@
 
 Room 003 retains its furnished interior and original EGA details. The radio artwork follows the arched casing silhouette. The left doorway connects to the hall, which owns its moving leaf. Room depth and unseen surfaces are inferred from the source artwork.
 
+The window builder cuts the dark openings in the source-color geometry and removes the isolated edges and vertices left inside each pane.
+
 ## Files and rebuild
 
 - `build.py` and `room.json`: current geometry recipe, ports, navigation dimensions and bake settings.
@@ -40,8 +42,7 @@ sits against the wallpaper. Candle flames stay bright and a soft local bake at
 the chandelier adds light to the room, with reduced general fill. All lighting
 remains static vertex color; no browser lights are required.
 
-The optimized room is about 2.01 MB, or 632 KB with gzip. The download check keeps
-a 700 KB compressed budget for this furnished room.
+The optimized room is 2,178,744 bytes, or 688,110 bytes with gzip. The download test keeps the compressed model below 700,000 bytes.
 
 The inferred opposite wall continues this room’s architectural finish. See the
 [complete wall-finish audit](../../docs/opposite_walls.md) for the specific treatment

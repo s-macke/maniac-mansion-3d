@@ -51,7 +51,7 @@ def outside_window(g,name,center,outward,width,height,*,sky='blue',frame='brown'
         for z in [-height/2,height/2]:box('frame_edge',0,-.087,z,width,.012,.022,rail or edge)
     for i in range(1,columns):box('mullion',-width/2+width*i/columns,-.09,0,.04,.04,height,frame)
     for i in range(1,rows):box('crossbar',0,-.09,-height/2+height*i/rows,width,.04,.04,frame)
-    box('sill',0,-.10,-height/2-.07,width+.22,.32,.055,frame)
+    box('sill',0,-.10,-height/2-.07,width+.22,.32,.055,frame)['walk_obstacle']=True
     box('night',0,28,0,36,.02,36,sky,True)
     for x in [-18,18]:box('sky_side',x,14.1,0,.02,27.8,36,sky,True)
     for z in [-18,18]:box('sky_edge',0,14.1,z,36,27.8,.02,sky,True)

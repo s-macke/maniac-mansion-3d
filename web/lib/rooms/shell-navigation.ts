@@ -1,12 +1,17 @@
-import type {Point} from '../house/types';
-import {RADIUS} from '../house/navigation';
-type Shell={label:string;geometry:{halfWidth:number;depth:number;height:number;wallThickness:number;obstacles?:{x0:number;x1:number;y0:number;y1:number}[];descendingStairs?:{x0:number;x1:number;y0:number;y1:number;drop:number};floorHoles?:{x0:number;x1:number;y0:number;y1:number}[];stairs?:{x0:number;x1:number;y0:number;y1:number;rise:number}}};
+import type {Point,DescendingStairs} from '../house/types';
+import {descendingHeight,RADIUS} from '../house/navigation';
+type Rect={x0:number;x1:number;y0:number;y1:number};
+type Shell={label:string;geometry:{
+ halfWidth:number;depth:number;height:number;wallThickness:number;
+ obstacles?:Rect[];floorHoles?:Rect[];descendingStairs?:DescendingStairs;stairs?:Rect & {rise:number};
+}};
 /** Rectangular rooms with furniture, floor openings, and ascending or descending stair sections. */
 export function shellNavigation(c:Shell){
  const g=c.geometry,s=g.stairs,d=g.descendingStairs;
  function floorHeight(p:Point,height=0){
   if(p.x< -g.halfWidth||p.x>g.halfWidth||p.y<0||p.y>g.depth)return NaN;
-  if(d&&p.x>=d.x0&&p.x<=d.x1&&p.y>=d.y0&&p.y<=d.y1)return -(p.x-d.x0)/(d.x1-d.x0)*d.drop;
+  const descent=descendingHeight(p,d);
+  if(descent!==undefined)return descent;
   if(s&&p.x>=s.x0&&p.x<=s.x1&&p.y>=s.y0)return Math.min(1,(p.y-s.y0)/(s.y1-s.y0))*s.rise;
   return Math.abs(height)<.34?0:NaN;
  }

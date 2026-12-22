@@ -17,7 +17,7 @@ The hall owns `cellar_door`, attached to `rear_right`, closed initially. The cel
 
 The existing bushes and the 1.25 × 0.72 m grating aperture are retained. The fixed exterior frame remains in the exterior model; its movable bars use `Grating_leaf` in the shared door kit. The leaf swings inward into the recess. The solid black backing is removed so the destination can render through it. Its `seeThrough` port keeps the destination view visible between the bars even while the grille is closed.
 
-A `kind: crawl` portal uses the normal doorway renderer but excludes standing movement. `house/layout.json` declares `crawls` with safe landing positions and a path around the bush's edge. `web/lib/house/crawls.ts` lowers the camera to 0.42 m, follows this path, maps position/facing at the portal plane, then restores the 1.62 m standing eye height. Destination assets and the fully open grating are required before crossing. There is no fade, teleport cut, puzzle or character animation.
+A `kind: crawl` portal uses the normal doorway renderer but excludes standing movement. `house/layout.json` declares `crawls` with safe landing positions and a path around the bush's edge. The sideways segment runs at exterior Y = −2.365 m, keeping the camera 81 mm clear of the blue trim in both directions. `web/lib/house/crawls.ts` lowers the camera to 0.42 m, follows this path, maps position/facing at the portal plane, then restores the 1.62 m standing eye height. Destination assets and the fully open grating are required before crossing. There is no fade, teleport cut, puzzle or character animation.
 
 From the side of the bush, face the grating and press E or use the action button to open it. Use the resulting **Crawl under house** action. From inside, face the opening and use **Crawl outside**. Clicking the visible grille uses normal door interaction, including closing it. Pause suspends guided motion; Reset cancels it.
 
@@ -57,7 +57,7 @@ The garage escape uses matching ceiling/floor hatches and shared ladder sections
 
 ## Furnishing and basin details
 
-Each cellar room uses `interior.py` on the existing shared shell. `scripts/blender_shared/lab_furniture.py` supplies pipework, gauges and metal panels. Authored collision footprints reserve the main cross-room aisle and every stair, door, crawl and ladder landing. Existing independent spaces and route transforms are unchanged. Original artwork pixels supply signs, graffiti and monitor graphics; geometry uses EGA materials and soft baked vertex shading.
+Each cellar room uses `interior.py` on the existing shared shell. `scripts/blender_shared/lab_furniture.py` supplies pipework, gauges and metal panels. Authored collision footprints reserve the main cross-room aisle and every stair, door, crawl and ladder landing. Generated bounds also protect the projecting furnace outlet. The dungeon’s low floor decoration clears the reinforced laboratory door throughout its swing. Existing independent spaces and route transforms are unchanged. Original artwork pixels supply signs, graffiti and monitor graphics; geometry uses EGA materials and soft baked vertex shading.
 
 The [drained pool basin](../rooms/pool/README.md) is furnished in this same pass from background 002. It remains part of the outdoor pool unit, accessible using its existing drain/refill control and ladder, rather than another cellar portal.
 

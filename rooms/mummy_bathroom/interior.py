@@ -11,10 +11,9 @@ def furnish(g,c):
  b=g.box
  def ceramic(name,x,y,rx,ry,rings):
   # Ring profile forms a real open bowl, including rim, inner slope and bottom.
-  n=32;vs=[(x+rx*r*math.cos(i*math.tau/n),y+ry*r*math.sin(i*math.tau/n),z) for r,z,col in rings for i in range(n)]
-  for j in range(len(rings)-1):
-   fs=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for i in range(n)]
-   g.mesh(name+'_'+str(j),vs,fs,rings[j][2])
+  for j,(lower,upper) in enumerate(zip(rings,rings[1:])):
+   profile=[(rx*r,ry*r,z) for r,z,_ in (lower,upper)]
+   g.revolve(name+'_'+str(j),x,y,profile,lower[2])
  # Tile coverage follows the current shell; Y uses the rear-anchored artwork frame.
  W=c['geometry']['halfWidth'];D=c['geometry']['depth'];front=5.1-D
  for i in range(int((2*W-.4)/.60)+1):

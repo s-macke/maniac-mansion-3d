@@ -9,7 +9,17 @@ export type Placement = {id:string;definition:string;position:number[];yaw:numbe
 export type Connection = {a:{instance:string;port:string};b:{instance:string;port:string}};
 export type HouseData = {start:string;rooms:Placement[];definitions:Record<string,RoomDefinition>;connections:Connection[];ladders?:LadderLink[];crawls?:CrawlLink[];spaces?:{id:string;rooms:string[];origin:string}[];portalDepth?:number};
 
-export type RoomDefinition={id:string;label:string;backgrounds:string[];asset:string;sharedAssetLibrary?:string;sharedAssetLibraries?:Record<string,string>;navigation:string;bounds:{min:number[];max:number[]};spawn:Walker & {yaw:number;pitch:number};geometry?:{[key:string]:unknown;sharedAssets?:SharedAssetInstance[];doors?:DoorDefinition[];doorObstacles?:{min:number[];max:number[]}[]};ports:Port[]};
+export type Obstacle={min:number[];max:number[];position?:number[];yaw?:number};
+export type DescendingStairs={x0:number;x1:number;y0:number;y1:number;drop:number};
+export type RoomDefinition={id:string;label:string;backgrounds:string[];asset:string;sharedAssetLibrary?:string;sharedAssetLibraries?:Record<string,string>;navigation:string;bounds:{min:number[];max:number[]};spawn:Walker & {yaw:number;pitch:number};geometry?:{
+ [key:string]:unknown;
+ sharedAssets?:SharedAssetInstance[];
+ doors?:DoorDefinition[];
+ doorObstacles?:Obstacle[];
+ walkObstacles?:(Obstacle & {id:string})[];
+ ladders?:{id:string;position:number[];yaw:number;height:number}[];
+ descendingStairs?:DescendingStairs;
+};ports:Port[]};
 export type Port={seeThrough?:boolean;id:string;kind?:string;depth?:number;position:number[];outward:number[];width:number;state:string;height?:number};
 
 export type DoorLeaf={node:string;hinge:number[];openAngle:number;min:number[];max:number[]};

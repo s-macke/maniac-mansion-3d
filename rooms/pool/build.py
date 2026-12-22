@@ -6,6 +6,7 @@ ROOT=Path(__file__).resolve().parents[2];OUT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'scripts'))
 sys.path.insert(0,str(OUT))
 from room_config import load_config,save_generated,manifest_path
+from blender_shared.collision import collect_obstacles
 from blender_shared.geometry import Geometry,linear
 config=load_config(OUT/'room.json',prepare=True);g=config['geometry'];W=g['width'];D=g['depth'];p=g['pool']
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.preferences.filepaths.save_version=0
@@ -87,7 +88,9 @@ fence((.22,.22),(W-.22,.22))
 # Retain the curb beneath the new fence.
 box('Near_deck_curb',(W/2,.18,.12),(W,.36,.24),'darkgray')
 geo.active='Details'
-for a,b,w in [((19.4,10.3,0),(19.1,10.1,4.7),.22),((19.1,10.1,3.4),(17.1,10.1,4.8),.12),((19.1,10.1,4.0),(19.8,9.1,4.9),.10),((17.1,10.1,4.8),(15.5,10.4,4.6),.06)]:geo.beam('Bare_tree',a,b,w,'darkgray')
+trunk=geo.beam('Bare_tree',(19.4,10.3,0),(19.1,10.1,4.7),.22,'darkgray')
+trunk['walk_obstacle']=True;trunk['walk_top']=1.8
+for a,b,w in [((19.1,10.1,3.4),(17.1,10.1,4.8),.12),((19.1,10.1,4.0),(19.8,9.1,4.9),.10),((17.1,10.1,4.8),(15.5,10.4,4.6),.06)]:geo.beam('Bare_tree',a,b,w,'darkgray')
 # Distant sparse sky, not a fence-height plane of nearby crosses.
 # Tangent quads wrap overhead and around the deck; no opaque sky shell hides
 # the garage, tree or house. Keep the whole deck's sky within the 60 m camera far plane.
@@ -115,4 +118,5 @@ scene.camera=bpy.data.objects['02_Inside'];scene['room_id']='006';scene['scope']
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/config['source']))
 print('POOL_SOURCE_COMPLETE',flush=True)
 
+collect_obstacles(config)
 save_generated(config)

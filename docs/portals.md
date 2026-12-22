@@ -4,7 +4,7 @@ Each room is an independent space by default. Geometry in another space may occu
 
 ## Authoring connections
 
-`house/layout.json` version 2 keeps the room placements and connection endpoints. Connected ports require a threshold centre, unit outward normal, matching width and a height sufficient for the walker. Their `state: open` means a usable connection exists; the independent door animation still starts closed.
+`house/layout.json` version 2 keeps the room placements and connection endpoints. Paired vertical ports require finite threshold centres, unit outward normals and matching widths and heights within 2 cm. Optional `destination` values use instance names. The port state `open` marks a usable connection. Its interactive leaf starts closed.
 
 Connections between different spaces do not need aligned world coordinates. The runtime derives a translation and yaw rotation that maps the source threshold to the destination threshold, source outward to destination inward, and relative floor height without scaling. Placements remain useful for authoring and overview previews, but do not imply visibility between spaces.
 
@@ -13,6 +13,8 @@ The explicit `spaces` list groups `pool` and `garage` as `pool_garage`, with poo
 ## Movement and doors
 
 The runtime tracks `activeRoom` and `activeSpace`. It evaluates the existing floor and wall rules only inside that space. Existing floor support takes priority, including stair slopes. A doorway bridge supplies otherwise missing clearance through conservative wall insets only when both sides are loaded. Movement is subdivided to prevent tunnelling; crossing transforms position, floor elevation, facing and remaining displacement. Reset and `?room=...` select an explicit starting space.
+
+At the windowed hall, the descending stair slope continues through the inset to the security hall portal. At the continuous pool and garage opening, the sign of the distance to the shared plane determines which room owns a successful step. The previous owner remains active exactly on the plane. Crossing that seam changes the label and reference artwork while keeping the same outdoor space.
 
 `moveWalker()` also returns `yawDelta`, `heightDelta` and `crossed` for camera continuity. `activate()` is for explicit placement/reset/test setup and camera-plane switches during ladder climbing, not automatic bounds-based room detection. Tests that position a walker directly must also select its room.
 
@@ -36,8 +38,9 @@ The renderer uses existing unlit, baked materials, sRGB output and no tone mappi
 
 ## Validation
 
+- `tests/clearance.spec.ts` checks both directions through the security stairs and the pool and garage seam at 1 cm intervals. It also checks the hall lintel against the exported mesh and the guided crawl against the grating trim.
 - `tests/portals.spec.ts`: translated/rotated/elevated connections, reverse movement, unloaded/closed gates, overlap isolation, continuous outdoors, camera mapping and clipping.
 - `tests/portal-rendering.spec.ts`: an isolated Vite fixture loads actual GLBs and compares pixels before/after relocating the kitchen, checks three-deep views and render-target release, and verifies multisample coverage on fine diagonal geometry with a single-sample fallback comparison. Fixture pages are not part of the production build.
 - Existing movement, shared-door and room tests select their space explicitly when placing a walker at test coordinates. `tests/relative-hosting.spec.ts` checks the portal-enabled static build at three URL depths.
 
-Browser tests use software-rendered Chrome. Their render counts and touch checks do not establish performance on physical mobile hardware. Blender files do not need rebuilding for this runtime change.
+Browser tests use software-rendered Chrome. Their render counts and touch checks do not establish performance on physical mobile hardware. Rebuild affected rooms before testing changes to their meshes or generated collision bounds.

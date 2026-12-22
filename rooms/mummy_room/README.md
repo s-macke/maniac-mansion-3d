@@ -6,7 +6,7 @@ Furnished from [the original background](../../source/room%20025.png), preservin
 
 Rebuild with `./docker-build.sh room mummy_room`. Generated Blender scenes, GLBs and previews live under `generated/`. Review at `http://127.0.0.1:5174/?room=mummy_room`. See [upper-floor layout](../../docs/upper_floor.md) for door ownership and provisional dimensions.
 
-The optimized room model is 344,172 bytes (92,566 bytes with gzip); door and ladder kits are shared separately.
+The optimized room model measures 378,448 bytes (103,818 bytes with gzip). The door and ladder kits are shared separately.
 
 
 ### Artwork detail review

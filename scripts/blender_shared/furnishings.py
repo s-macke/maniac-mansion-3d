@@ -9,8 +9,10 @@ def panel(geo,name,x,y,z,w,h,base='brown'):
         geo.box(name,(x,y+depth,z),(w-inset*2,.025,h-inset*2),color)
 
 
-def curved_line(geo,name,points,width,color):
-    for a,b in zip(points,points[1:]):geo.beam(name,a,b,width,color)
+def curved_line(geo,name,points,width,color,*,solid=False):
+    for a,b in zip(points,points[1:]):
+        segment=geo.beam(name,a,b,width,color)
+        if solid:segment['walk_obstacle']=True
 
 
 def source_patch(geo,path,crop,center,size,name,only=None):
