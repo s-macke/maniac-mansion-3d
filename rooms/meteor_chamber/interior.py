@@ -2,7 +2,7 @@
 import math,bpy
 from pathlib import Path
 from mathutils import Matrix
-from blender_shared.lab_furniture import metal_wall,opposite_metal_wall,pipe,panel,gauge,cylinder,disc
+from blender_shared.lab_furniture import metal_wall,opposite_metal_wall,pipe,gauge,cylinder,disc
 from blender_shared.furnishings import curved_line,source_patch
 from blender_shared.bedroom_furniture import finish
 

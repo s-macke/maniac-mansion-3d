@@ -3,9 +3,8 @@ import {createDoorView} from './door-view';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { publicAssetUrl } from '../public-asset';
-import { createHouseRuntime } from './runtime';
+import type {HouseRuntime} from './runtime';
 import {createPortalRenderer,portalMatrix} from './portal-renderer';
-import type { Walker } from './types';
 import {neighboringRooms} from './visibility';
 function dispose(root:THREE.Object3D) {
  const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();
@@ -13,7 +12,7 @@ function dispose(root:THREE.Object3D) {
  textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());root.removeFromParent();
 }
 /** Independent room spaces; only graph neighbors and portal sightlines request GLBs. */
-export function createHouseAssets(scene:THREE.Scene,callbacks:{changed:()=>void;ready:()=>void;progress:(n:number)=>void;error:(message:string)=>void},view=createHouseRuntime()) {
+export function createHouseAssets(scene:THREE.Scene,callbacks:{changed:()=>void;ready:()=>void;progress:(n:number)=>void;error:(message:string)=>void},view:HouseRuntime) {
  const {house,rooms,definitions}=view;
  const doorView=createDoorView(scene,view.doors,d=>view.doorPlacement(d.room,d.def.port));
  view.requireLoadedRooms();
@@ -55,7 +54,7 @@ export function createHouseAssets(scene:THREE.Scene,callbacks:{changed:()=>void;
   get portalStats(){return portalRenderer?.stats??{passes:0,targets:0,visibleRooms:[]};},
   selectSpace,
   get loadedRooms(){return [...loaded.keys()];},
-  update(p:Walker,now=performance.now()){
+  update(now=performance.now()){
    if(disposed)return;
    wanted=neighboringRooms(view.graph,view.activeSpace);
    for(const id of visible)wanted.add(id);
@@ -69,11 +68,11 @@ export function createHouseAssets(scene:THREE.Scene,callbacks:{changed:()=>void;
     const room=rooms.find(r=>r.id===id)!,def=definitions[room.definition];pending.add(id);
     const kit=Promise.all(Object.entries({...(def.sharedAssetLibrary?{doors:def.sharedAssetLibrary}:{}),...def.sharedAssetLibraries}).map(async([id,url])=>({id,root:await library(url)})));
     // Attach a rejection handler immediately, including when the room itself fails first.
-    kit?.catch(()=>{});
+    kit.catch(()=>{});
     loader.load(publicAssetUrl(def.asset),async gltf=>{
      try{
-      const shared=kit?await kit:undefined;
-      if(!disposed&&wanted.has(id)&&shared)for(const item of shared)instantiateSharedAssets(gltf.scene,def,item.root,item.id);
+      const shared=await kit;
+      if(!disposed&&wanted.has(id))for(const item of shared)instantiateSharedAssets(gltf.scene,def,item.root,item.id);
      }catch{
       pending.delete(id);failed.add(id);dispose(gltf.scene);
       if(!disposed)callbacks.error((def.sharedAssetLibraries?'Shared assets':'Door assets')+' could not load. Reload the page to try again.');return;

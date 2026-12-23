@@ -1,5 +1,4 @@
 """Small solid furniture details, using the existing EGA geometry/bake pipeline."""
-import math
 import bpy
 from .layout_shell import PALETTE
 

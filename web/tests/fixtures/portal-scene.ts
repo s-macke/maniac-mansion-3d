@@ -18,7 +18,7 @@ async function build(shifted:boolean){
  camera=new THREE.PerspectiveCamera(68,640/360,.05,60);camera.position.set(-3.72,1.62,-4.7);camera.lookAt(-3.72,1.62,-8);
  const errors:string[]=[];
  assets=createHouseAssets(scene,{changed:()=>{},progress:()=>{},ready:()=>{},error:e=>errors.push(e)},view);
- function tick(){assets!.update(view.START);assets!.render(renderer,camera);frame=requestAnimationFrame(tick);}
+ function tick(){assets!.update();assets!.render(renderer,camera);frame=requestAnimationFrame(tick);}
  tick();
  const start=performance.now();
  const required=['hall','dining_room','pantry',...view.graph.outgoing('hall').map(e=>e.to.room.id)];

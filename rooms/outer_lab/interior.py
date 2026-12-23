@@ -1,7 +1,7 @@
 """031 outer laboratory: green monitor console, cooling stack and articulated handling arm."""
 from pathlib import Path
 import math
-from blender_shared.lab_furniture import metal_wall,opposite_metal_wall,pipe,disc,gauge,cylinder
+from blender_shared.lab_furniture import metal_wall,opposite_metal_wall,pipe,disc
 from blender_shared.furnishings import source_patch
 from blender_shared.bedroom_furniture import finish
 ROOT=Path(__file__).resolve().parents[2]

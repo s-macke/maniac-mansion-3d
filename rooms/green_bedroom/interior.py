@@ -1,7 +1,7 @@
 """026: patterned bedspread, model aircraft, plans, hamster enclosure and piggy bank."""
 from blender_shared.placement import rear_anchored, offset_group
 from pathlib import Path
-import random,bpy
+import random
 from blender_shared.furnishings import source_patch,curved_line
 from blender_shared.bedroom_furniture import bed,cabinet,finish
 ROOT=Path(__file__).resolve().parents[2]

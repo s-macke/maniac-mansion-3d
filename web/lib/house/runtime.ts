@@ -16,7 +16,7 @@ export function createHouseRuntime(previewId?:string|null,source:HouseData=data)
  const definitions:Record<string,RoomDefinition>=source.definitions,graph=createPortals(house);
  let activeRoom=house.start,activeSpace=graph.spaceOf(activeRoom),available:Set<string>|null=null;
  const initial=rooms.find(r=>r.id===house.start)!;
- const SPAWN=definitions[initial.definition].spawn,START=toWorld(SPAWN,initial),START_YAW=SPAWN.yaw+initial.yaw,START_PITCH=SPAWN.pitch;
+ const spawn=definitions[initial.definition].spawn,START=toWorld(spawn,initial),START_YAW=spawn.yaw+initial.yaw,START_PITCH=spawn.pitch;
  const isLoaded=(id:string)=>!available||available.has(id);
  const requireLoadedRooms=()=>{available=new Set();};
  const setRoomLoaded=(id:string,loaded:boolean)=>{if(loaded)available?.add(id);else available?.delete(id);};
@@ -73,6 +73,7 @@ export function createHouseRuntime(previewId?:string|null,source:HouseData=data)
  const navigation:Navigation={canStand:(p,h=0)=>Boolean(support(p,h)),floorHeight:(p,h=0)=>support(p,h)?.height??NaN,zone:p=>support(p,p.height)?.zone??definitions[rooms.find(r=>r.id===activeRoom)!.definition].label};
  function moveWalker(start:Walker,dx:number,dy:number){
   let p={...start},yawDelta=0,heightDelta=0,crossed=false;
+  // Limit each step to 4.5 cm so a slow frame can't skip a wall or a portal.
   const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.045));let sx=dx/count,sy=dy/count;
   function attempt(x:number,y:number){
    const q={x:p.x+x,y:p.y+y,height:p.height};
@@ -96,8 +97,7 @@ export function createHouseRuntime(previewId?:string|null,source:HouseData=data)
   return {...p,yawDelta,heightDelta,crossed};
  }
  const zoneAt=(p:Walker)=>navigation.zone(p);
- return {poolState,doors,house,rooms,definitions,graph,portalDoor,doorPlacement,SPAWN,START,START_YAW,START_PITCH,navigation,moveWalker,zoneAt,isLoaded,requireLoadedRooms,setRoomLoaded,activate,resetSpace,
-  get activeRoom(){return activeRoom;},get activeSpace(){return activeSpace;},preview:Boolean(preview),backgrounds:rooms.flatMap(r=>definitions[r.definition].backgrounds)};
+ return {poolState,doors,house,rooms,definitions,graph,portalDoor,doorPlacement,START,START_YAW,START_PITCH,navigation,moveWalker,zoneAt,isLoaded,requireLoadedRooms,setRoomLoaded,activate,resetSpace,
+  get activeRoom(){return activeRoom;},get activeSpace(){return activeSpace;},preview:Boolean(preview)};
 }
-export const {house,rooms,definitions,SPAWN,START,START_YAW,START_PITCH,navigation,moveWalker,zoneAt}=createHouseRuntime();
 export type HouseRuntime=ReturnType<typeof createHouseRuntime>;

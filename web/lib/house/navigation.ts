@@ -1,4 +1,4 @@
-import type { Walker, Navigation, Obstacle, Point, DescendingStairs } from './types';
+import type { Walker, Obstacle, Point, DescendingStairs } from './types';
 export const EYE_HEIGHT=1.62;
 export const RADIUS=.24;
 export function descendingHeight(p:Point, stairs?:DescendingStairs) {
@@ -17,19 +17,4 @@ export function blocksWalker(p: Walker, box: Obstacle) {
   }
   const dx=Math.max(0,min[0]-x,x-max[0]),dy=Math.max(0,min[1]-y,y-max[1]);
   return dx*dx+dy*dy<RADIUS*RADIUS;
-}
-export function moveWalker(walker: Walker, dx: number, dy: number, navigation: Navigation): Walker {
-  let p={...walker};
-  // Small fixed spatial substeps avoid tunneling at low frame rates; axis sliding
-  // lets the player move along walls instead of getting caught on them.
-  const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.045));
-  for(let i=0;i<count;i++) {
-    let q={x:p.x+dx/count,y:p.y+dy/count};
-    if(navigation.canStand(q,p.height)) p={...q,height:navigation.floorHeight(q,p.height)};
-    else {
-      q={x:p.x+dx/count,y:p.y};if(navigation.canStand(q,p.height))p={...q,height:navigation.floorHeight(q,p.height)};
-      q={x:p.x,y:p.y+dy/count};if(navigation.canStand(q,p.height))p={...q,height:navigation.floorHeight(q,p.height)};
-    }
-  }
-  return p;
 }

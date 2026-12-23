@@ -21,7 +21,7 @@ The house is assembled from independently editable architectural units. Room bac
 | Room spaces, portal transforms, movement and asset loading | `web/lib/house/` |
 | Mouse, keyboard, touch controls and interface | `web/components/walkthrough.tsx` |
 
-`rooms/connected_hall/entrance.py` generates the entrance geometry in memory as the first stage of the hall builder. The hall package’s `geometry` defines the staircase dimensions and planter centres. The builder records the exact edges of all 21 treads in the generated `stairEdges` array. The browser uses those edges for walking and derives the stair centreline from their midpoints. Rail clearance uses the height along the stair segment, so an edge that also lies above the ground floor keeps the correct elevation. New rooms use the shared helpers directly. `scripts/model_connected_hall.py` is a compatibility wrapper for the current hall builder.
+The [hall builder](../rooms/connected_hall/build.py) starts by generating the entrance geometry in memory with `rooms/connected_hall/entrance.py`. The hall package’s `geometry` defines the staircase dimensions and planter centres. The builder records the exact edges of all 21 treads in the generated `stairEdges` array. The browser uses those edges for walking and derives the stair centreline from their midpoints. Rail clearance uses the height along the stair segment, so an edge that also lies above the ground floor keeps the correct elevation.
 
 Most rectangular rooms delegate their navigation to `web/lib/rooms/shell-navigation.ts`. For a mesh that projects into a walkable path, set `obj['walk_obstacle'] = True` in the builder. Call `collect_obstacles(config)` after placement and wall mirroring, before `save_generated(config)`. The shared layout builder already does this. A leaning mesh can specify `walk_top` in room metres to bound the part a walker can reach. The generated `geometry.walkObstacles` contains room-local bounds, or kit-local bounds with a position and yaw for ladders. The house runtime checks these against the 24 cm walking radius and the vertical span up to the 1.62 m eye height, including at doorway insets.
 
@@ -93,7 +93,7 @@ Run its synthetic geometry checks with
 
 ## Loading and current limits
 
-The browser keeps the active room space and its immediate connected neighbors loaded. Further rooms load for visible portal chains, up to three doorways deep. Assets not requested for ten seconds are released, including room-owned meshes, materials and textures. Loading is independent of visibility: cached rooms never become visible merely because their coordinates overlap.
+Each walkthrough creates one house runtime with `createHouseRuntime()`. The asset loader uses that runtime’s active space and connections to keep the current room group and its immediate neighbors loaded. Visible portal chains can request rooms up to three doorways deep. After ten seconds without a request, the loader releases the room’s meshes, materials and textures. Overlapping coordinates alone never make a cached room visible.
 
 Room spaces are explicit in the runtime. The combined hall remains a single space; pool and garage form one continuous outdoor group. Neighboring interiors appear through clipped doorway render targets. Baked materials, colors, mouse/touch controls and relative-path hosting are preserved. See [portal architecture and validation](portals.md).
 

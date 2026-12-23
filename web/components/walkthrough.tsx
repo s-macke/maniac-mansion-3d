@@ -110,7 +110,7 @@ export default function Walkthrough() {
     const assets=createHouseAssets(scene,{
       changed:()=>{needsRender=true;},ready:()=>{loaded=true;setReady(true);if(!document.hidden)enter(false);},progress:setProgress,error:message=>{pause();setError(message);},
     },view);
-    assets.update(walker);
+    assets.update();
     let lastAction='',lastDoorCheck=-Infinity,renderedSpace='';
     const renderedPosition=new THREE.Vector3(NaN,NaN,NaN),renderedRotation=new THREE.Quaternion();
     const tick=(now:number)=>{
@@ -132,7 +132,7 @@ export default function Walkthrough() {
         }
       }
       if(view.doors.update(walking?dt:0,walker)){assets.doorView.sync();needsRender=true;}
-      assets.update(walker);
+      assets.update();
       const nextZone=zoneAt(walker);
       const currentRoom=view.rooms.find(room=>room.id===view.activeRoom)!;
       const nextArtwork=originalArtwork(view.definitions[currentRoom.definition],nextZone,view.poolState.drained);

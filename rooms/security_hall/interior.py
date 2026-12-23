@@ -1,8 +1,8 @@
 """Background 013: patterned corridor, framed portraits, rug and sculpture."""
 from pathlib import Path
-import bpy,math
+import bpy
 from mathutils import Matrix
-from blender_shared.furnishings import source_patch,panel,curved_line
+from blender_shared.furnishings import source_patch,panel
 ROOT=Path(__file__).resolve().parents[2]
 
 def furnish(geo,c):

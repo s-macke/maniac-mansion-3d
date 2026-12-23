@@ -69,7 +69,7 @@ test('loader fetches the kit once, waits for it before entry, and retains it acr
  };
  const scene=new THREE.Scene(),assets=createHouseAssets(scene,{changed:()=>{},progress:()=>{},ready:()=>{ready=true;},error:m=>errors.push(m)},v);
  try{
-  assets.update(v.START);await new Promise(resolve=>setTimeout(resolve,0));
+  assets.update();await new Promise(resolve=>setTimeout(resolve,0));
   expect(ready).toBe(false);expect(v.navigation.canStand(v.START,0)).toBe(false);
   releaseKit!();await expect.poll(()=>ready).toBe(true);expect(errors).toEqual([]);
   expect(calls.filter(url=>url.includes('/shared/'))).toHaveLength(1);
@@ -78,8 +78,8 @@ test('loader fetches the kit once, waits for it before entry, and retains it acr
   expect(assets.doorView.target(camera)?.key).toBe('hall:front_doors');
   v.activate('hall');assets.selectSpace(v.activeSpace);
   v.doors.toggle('hall:kitchen_door');v.doors.update(1,{x:0,y:1,height:0});assets.doorView.sync();
-  v.activate('arcade');assets.update(v.START,performance.now()+11000);expect(assets.loadedRooms).not.toContain('hall');expect(disposedGeometry).toBe(0);
-  v.activate('hall');assets.update(v.START,performance.now()+12000);await expect.poll(()=>v.navigation.canStand(v.START,0)).toBe(true);
+  v.activate('arcade');assets.update(performance.now()+11000);expect(assets.loadedRooms).not.toContain('hall');expect(disposedGeometry).toBe(0);
+  v.activate('hall');assets.update(performance.now()+12000);await expect.poll(()=>v.navigation.canStand(v.START,0)).toBe(true);
   expect(calls.filter(url=>url.includes('/shared/'))).toHaveLength(1);
   expect(v.doors.items.find(d=>d.def.id==='kitchen_door')!.amount).toBe(1);
   assets.dispose();await expect.poll(()=>disposedGeometry).toBe(14);
@@ -96,7 +96,7 @@ test('a failed shared kit never makes an indoor room walkable without its doors'
  };
  const assets=createHouseAssets(new THREE.Scene(),{changed:()=>{},progress:()=>{},ready:()=>{ready=true;},error:m=>errors.push(m)},v);
  try{
-  assets.update(v.START);await expect.poll(()=>errors.length).toBeGreaterThan(0);
+  assets.update();await expect.poll(()=>errors.length).toBeGreaterThan(0);
   expect(errors.every(m=>m.includes('Door assets could not load'))).toBe(true);
   expect(ready).toBe(false);expect(v.navigation.canStand(v.START,0)).toBe(false);
  }finally{assets.dispose();Object.defineProperty(GLTFLoader.prototype,'load',original);}

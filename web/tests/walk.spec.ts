@@ -1,6 +1,9 @@
 import { test } from '@playwright/test';
 import assert from 'node:assert/strict';
-import { START, moveWalker, floorHeight, stairEdges, canStand } from '../lib/walk';
+import { createHouseRuntime } from '../lib/house/runtime';
+import { floorHeight, stairEdges, canStand } from '../lib/rooms/connected_hall';
+
+const {START,moveWalker}=createHouseRuntime('hall');
 test('starting position is clear and reset coordinates stay on the floor',()=>{assert(canStand(START));assert.equal(floorHeight(START),0);});
 test('large movement cannot tunnel through walls or the clock',()=>{
  let p=moveWalker(START,-100,0);assert(p.x>=-5.841);

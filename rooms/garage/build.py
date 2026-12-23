@@ -1,12 +1,12 @@
 """Room 016: outdoor forecourt and furnished garage bay."""
-import bpy,json,sys
+import bpy,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];OUT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'scripts'))
 sys.path.insert(0,str(OUT))
 from interior import furnish
 from blender_shared.layout_shell import PALETTE,hatch_ring
-from room_config import load_config,save_generated,manifest_path
+from room_config import load_config,save_generated
 from blender_shared.shell import setup,reference
 config=load_config(OUT/'room.json',prepare=True);g=config['geometry']
 scene,collections,geo=setup({**PALETTE,'darkgray':(84,84,84)})

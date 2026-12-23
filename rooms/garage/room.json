@@ -32,7 +32,6 @@
     "width": 14,
     "depth": 8,
     "bayFront": 4,
-    "bayBack": 14,
     "bayY0": 0.5,
     "bayY1": 7.5,
     "wallThickness": 0.18,

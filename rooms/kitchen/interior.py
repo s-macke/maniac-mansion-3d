@@ -1,5 +1,4 @@
 """Fixed kitchen furnishings from background 007; appliances are noninteractive."""
-import math
 from blender_shared.furnishings import panel,curved_line,source_patch
 
 
