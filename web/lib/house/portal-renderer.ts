@@ -12,10 +12,12 @@ export function portalCamera(camera:THREE.PerspectiveCamera,edge:Portal){
  clone.matrixAutoUpdate=true;clone.matrixWorld.copy(portalMatrix(edge).multiply(camera.matrixWorld));
  clone.matrixWorld.decompose(clone.position,clone.quaternion,clone.scale);clone.updateMatrixWorld(true);return clone;
 }
-/** Destination geometry stays on the interior side of its entrance plane. */
+/** Keep the 12 mm lining overlap for filtered samples along a doorway.
+ * Hatches and crawl openings need only the usual 2 mm clipping tolerance. */
 export function entrancePlane(edge:Portal){
  const p=point(edge.to.point),n=new THREE.Vector3(-edge.to.normal.x,-edge.to.normal.height,edge.to.normal.y);
- return new THREE.Plane().setFromNormalAndCoplanarPoint(n,p.addScaledVector(n,-.002));
+ const margin=edge.to.port.kind==='hatch'||edge.to.port.kind==='crawl' ? .002 : .014;
+ return new THREE.Plane().setFromNormalAndCoplanarPoint(n,p.addScaledVector(n,-margin));
 }
 export function portalCorners(edge:Portal){
  if(edge.from.port.kind==='hatch'){

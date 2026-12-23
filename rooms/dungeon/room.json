@@ -87,19 +87,14 @@
     "entries": [
       {
         "port": "cellar_door",
-        "wall": "back",
-        "owner": false,
         "frame": false,
-        "leaf": false,
-        "asset": "Dungeon_leaf",
-        "label": "Cellar door"
+        "lining": "metal"
       },
       {
         "port": "lab_door",
-        "wall": "back",
-        "owner": true,
+        "hinge": "left",
         "frame": false,
-        "leaf": false,
+        "lining": "metal",
         "asset": "Dungeon_reinforced_leaf",
         "label": "Lab door"
       }

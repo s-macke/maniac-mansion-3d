@@ -1,13 +1,14 @@
 """Independent outdoor pool deck based on room 006; no indoor shell template."""
-import bpy,json,math,sys,random
+import bpy,math,sys,random
 from pathlib import Path
 from mathutils import Vector
 ROOT=Path(__file__).resolve().parents[2];OUT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'scripts'))
 sys.path.insert(0,str(OUT))
-from room_config import load_config,save_generated,manifest_path
+from room_config import load_config,save_generated
 from blender_shared.collision import collect_obstacles
 from blender_shared.geometry import Geometry,linear
+from blender_shared.door_lining import line_doorway
 config=load_config(OUT/'room.json',prepare=True);g=config['geometry'];W=g['width'];D=g['depth'];p=g['pool']
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene.render.engine='CYCLES';scene.cycles.samples=16
@@ -34,11 +35,14 @@ for ix in range(36):
   start=len(verts);verts.extend((x+rng.uniform(-.025,.025),y+rng.uniform(-.025,.025),.006) for x,y in pts);faces.append(tuple(range(start,start+6)))
 geo.mesh('Stone_deck_pattern',verts,faces,'darkgray')
 # Inferred rear facade borrows the front entrance's EGA architectural details.
-port=config['ports'][0];cy=port['position'][1];dw=port['width'];dh=port['height']
+port=next(p for p in config['ports'] if p['id']=='pantry_door')
 from rear_facade import build as build_rear_facade
 build_rear_facade(geo,port)
-# Dark outer door reveal lets the shared pantry leaf be seen from outdoors.
-for side in [-1,1]:box('Pool_entry_reveal',(.05,cy+side*(dw/2+.045),dh/2),(.10,.09,dh),'darkgray')
+# Keep the original dark posts and continue their finish across the head.
+for side in [-1,1]:
+ y=port['position'][1]+side*(port['width']/2+.045)
+ box('Pool_entry_reveal',(.05,y,port['height']/2),(.10,.09,port['height']),'darkgray')
+line_doorway(geo,port,.102,profile='metal')
 geo.active='Pool'
 box('Basin_floor',((x0+x1)/2,(y0+y1)/2,p['bottom']-.1),(x1-x0,y1-y0,.2),'lightblue')
 for x in [x0,x1]:box('Basin_side',(x,(y0+y1)/2,p['bottom']/2),(.18,y1-y0,-p['bottom']),'lightblue')

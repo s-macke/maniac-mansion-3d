@@ -127,12 +127,8 @@
     "entries": [
       {
         "port": "lab_door",
-        "wall": "left",
-        "owner": false,
         "frame": false,
-        "leaf": false,
-        "asset": "Lab_leaf",
-        "label": "Lab door"
+        "lining": "metal"
       }
     ]
   },

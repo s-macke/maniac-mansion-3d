@@ -140,14 +140,12 @@
     "entries": [
       {
         "port": "corridor_door",
-        "wall": "left",
-        "owner": false,
         "frame": false
       },
       {
         "port": "hidden_panel",
-        "wall": "right",
-        "owner": true,
+        "lining": "concealed",
+        "hinge": "left",
         "frame": false,
         "asset": "Concealed_leaf",
         "label": "Painted wall panel"

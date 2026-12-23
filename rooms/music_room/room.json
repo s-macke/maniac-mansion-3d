@@ -85,9 +85,7 @@
     "entries": [
       {
         "port": "landing_door",
-        "wall": "left",
-        "frame": true,
-        "owner": false
+        "frame": true
       }
     ]
   },

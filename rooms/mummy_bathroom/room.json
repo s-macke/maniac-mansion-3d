@@ -79,8 +79,6 @@
     "entries": [
       {
         "port": "entry_door",
-        "wall": "back",
-        "owner": false,
         "frame": false
       }
     ]

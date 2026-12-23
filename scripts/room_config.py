@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DERIVED_GEOMETRY = ('doors', 'sharedAssets', 'doorObstacles', 'walkObstacles', 'stairEdges')
+DERIVED_GEOMETRY = ('doors', 'sharedAssets', 'walkObstacles', 'stairEdges')
 
 
 def manifest_path(config):
@@ -22,7 +22,7 @@ def load_config(path, *, generated=False, prepare=False):
         metadata = json.loads(path.read_text())
         if metadata['id'] != config['id']:
             raise ValueError(f'Room manifest identity mismatch: {path}')
-        geometry.update(metadata['geometry'])
+        geometry.update({key: metadata['geometry'].get(key, []) for key in DERIVED_GEOMETRY})
         if metadata.get('sharedAssetLibraries'):
             config['sharedAssetLibraries'] = metadata['sharedAssetLibraries']
         if metadata.get('sharedAssetLibrary'):

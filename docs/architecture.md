@@ -14,7 +14,9 @@ The house is assembled from independently editable architectural units. Room bac
 | Rectangular shell setup, floors, ceilings, side door openings and reference markers | `scripts/blender_shared/shell.py` |
 | Optional shell furnishing callback; room-specific solid interiors | `scripts/blender_shared/layout_shell.py`, `rooms/<room>/build.py` and optional `interior.py` |
 | Raised panels, curved trim and original-art pixel-color runs | `scripts/blender_shared/furnishings.py` |
-| Reusable boxes, beams, walls, doors, material assignment | `scripts/blender_shared/geometry.py` |
+| Boxes, beams and material assignment | `scripts/blender_shared/geometry.py` |
+| Hall wall openings, panels and wallpaper | `rooms/connected_hall/walls.py` |
+| Door placement, swing and frame depth | `scripts/blender_shared/door_assets.py` and `door_lining.py` |
 | Shared soft cel-light bake and export | `scripts/blender_shared/bake.py`, `scripts/finalize_baked_glb.py` |
 | Room spaces, portal transforms, movement and asset loading | `web/lib/house/` |
 | Mouse, keyboard, touch controls and interface | `web/components/walkthrough.tsx` |
@@ -122,11 +124,11 @@ The roof/tower exterior is provisional geometry above the current hall ceiling, 
 
 ## Reusable interactive doors
 
-The hall owns the front double doors, living-room door and kitchen door. The kitchen owns the dining-room door. Room GLBs retain named hinge nodes; leaves and standard frames come from the shared kit below.
+One room owns each moving door. For example, the hall owns the front pair and the kitchen door, and the kitchen owns the dining room door. The two sides of a doorway use matching ports. An `open` port means the route exists. Its door still starts closed.
 
-`geometry.doors` in each generated room manifest describes the derived hinge poses and collision bounds. The builder tags moving meshes with `door_node` and `door_hinge`; the bake groups each leaf separately at its hinge and excludes moving geometry from the static shadow BVH. `web/lib/house/doors.ts` owns session state and oriented collision, and `door-view.ts` binds that state to loaded GLB nodes and nearby line-of-sight targeting. The room loader rebinds the existing state after unloading. Room-local navigation and portal placements do not own animation state.
+The [door builder](../shared/doors/README.md) derives the frame, panel dimensions and pivot from the port position, outward normal, width and height. Both rooms line their own section of the opening. The owner selects the hinge side or a pair of leaves. Each moving mesh carries a `door_node` reference to its Blender parent pivot. The bake excludes moving leaves from static shadow queries.
 
-To reuse this for another connected standard door, tag its leaf and decorations, leave its frame static, and declare its port in authored configuration and derive its hinge, bounds and swing angle in the owning builder. A shared doorway has one owner. An `open` port means the route exists; the moving leaf determines whether it is physically blocked at that moment. Unassigned destinations stay closed.
+The generated room manifest holds the pivots, angles and open bounds in `geometry.doors`. The loader creates the named hinge groups when it attaches the shared meshes. `web/lib/house/doors.ts` owns the session state and oriented collision. `door-view.ts` binds that state to the loaded nodes and handles targeting. The room loader restores the binding after a reload.
 
 Door collision checks precede both room support and the portal bridge. Swings use small angular steps and pause before reaching the walker, including for double doors. The browser adds no lights or real-time shadows; baked shading on moving leaves is a deliberate approximation.
 
@@ -144,7 +146,7 @@ The kitchen's entry end is below the existing gallery. Room-local navigation rej
 
 The shared kit uses neutral edge shading so a door can appear in rooms with different lighting. Each room retains its static lighting bake. Frame and panel proportions scale with the doorway.
 
-The source helper `blender_shared/door_assets.py` replaces construction meshes with shared Blender mesh data and writes placement matrices. The bake keeps those objects for editable previews and shadow queries but omits them from room GLBs. Runtime `shared-assets.ts` maps Blender coordinates to Three.js, shares geometry/material references, and batches static instances. Dynamic leaves retain named hinge groups and the existing collision state. Negative mirror transforms are placed on static batch objects, leaving instance matrices positive.
+The source helper `blender_shared/door_assets.py` places shared Blender meshes directly from the port and writes placement matrices. The bake keeps the kit objects for editable previews, uses fixed parts for shadow queries and omits shared meshes from room GLBs. Runtime `shared-assets.ts` maps Blender coordinates to Three.js, shares geometry/material references, and batches static instances. Dynamic leaves retain named hinge groups and the existing collision state. Negative mirror transforms are placed on static batch objects, leaving instance matrices positive.
 
 The loader caches one promise per shared library URL, waits for attachment before marking a room navigable, and retains shared resources on room unload. Per-room instance buffers are released then; kit geometry/materials are released at walkthrough teardown. No geometry is duplicated for different hinge sides, no runtime GI is introduced, and starting states remain closed.
 
@@ -168,9 +170,7 @@ Pantry room 036 is connected beyond dining at `(-0.82,41.7,0)`, yaw `pi/2`. The 
 
 ## Shared shell helpers
 
-Kitchen, dining and pantry use `blender_shared.shell` for their repeated scene setup and rectangular shell construction. Each room retains its palette, cameras, doorway ownership and special asset placements in its own builder. Dimensions and named ports come from its `room.json`; builders select ports by ID rather than list position. The interactive-side-door helper currently handles the established right-end door swinging into its owner.
-
-These are optional functions, not a required template for every room. The pool, exterior and furnished rooms can keep independent geometry builders and use only the helpers they need. Refactor validation compared all three rebuilt source scenes, materials, cameras, transforms and door configurations with their previous versions; the accepted baked scenes and browser GLBs did not need regeneration.
+Kitchen, dining and pantry use `blender_shared.shell.side_door` to cut an opening and place the [shared kit](../shared/doors/README.md). Their builders choose the hinge side and retain their palette, cameras and furniture. The rectangular rooms built by `layout_shell.py` use the same door placement helper. Outdoor and custom rooms can use the lining or a kit mesh independently.
 
 ## Pool deck
 

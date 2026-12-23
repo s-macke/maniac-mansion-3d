@@ -105,9 +105,7 @@
     "entries": [
       {
         "port": "living_door",
-        "wall": "left",
-        "frame": true,
-        "owner": false
+        "frame": true
       }
     ]
   },

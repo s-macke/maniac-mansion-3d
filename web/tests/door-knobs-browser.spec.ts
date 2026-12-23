@@ -1,11 +1,14 @@
 import {test,expect} from '@playwright/test';
 import {createHouseRuntime} from '../lib/house/runtime';
 import {toWorld} from '../lib/house/placement';
+import {stairEdges} from '../lib/rooms/connected_hall';
 for(const id of ['dining_room','kitchen','hall'])test(id+' kitchen-dining door knob and swing review',async({page})=>{
  test.setTimeout(150000);
  await page.addInitScript(()=>{HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.reject(new Error('Drag'));});
  await page.goto('/?room='+id);await expect(page.locator('.status')).toHaveText('EXPLORING', {timeout:45000});
- const room=createHouseRuntime(id).rooms.find(r=>r.id===id)!;
+ const house=createHouseRuntime(id),room=house.rooms.find(r=>r.id===id)!;
+ const definition=house.definitions[room.definition];
+ const port=(key:string)=>definition.ports.find(p=>p.id===key)!;
  const state=async()=>JSON.parse(await page.locator('.viewport').getAttribute('data-walker')||'{}');
  async function aim(x:number,y:number){
   const q=toWorld({x,y,height:0},room),p=await state(),target=-Math.atan2(q.x-p.x,q.y-p.y);
@@ -20,17 +23,28 @@ for(const id of ['dining_room','kitchen','hall'])test(id+' kitchen-dining door k
   await page.keyboard.down('w');try{await expect.poll(async()=>{const s=await state();return ((s.x-p.x)*dx+(s.y-p.y)*dy)/d;},{timeout:15000,intervals:[50]}).toBeGreaterThan(d-.13);}finally{await page.keyboard.up('w');}
  }
 
+ // Leave room for a final walking frame (up to 37.5 cm) before key-up.
+ const swingSideDistance=2.25;
  if(id==='hall'){
-  await go(-4.65,1);await go(3.12,1);await go(3.12,4.6);await aim(3.12,6.5);
+  const [cellarX,cellarY]=port('rear_right').position,[kitchenX,kitchenY]=port('rear_left').position;
+  // Cross midway between the front wall and the nearest stair post.
+  const {left,right}=stairEdges[0];
+  const aisle=Math.min(left.y,right.y)/2,mid=(cellarX+kitchenX)/2;
+  await go(mid,aisle);await go(cellarX,aisle);
+  await go(cellarX,cellarY-1.9);await aim(cellarX,cellarY);
+  await expect(page.locator('.door-action')).toContainText('Open cellar door');
   await page.screenshot({path:'test-results/hall-cellar-handleless.png'});
-  await go(3.12,1);await go(-3.72,1);await go(-3.72,4.6);await aim(-3.72,6.5);
+  await go(cellarX,aisle);await go(mid,aisle);await go(kitchenX,aisle);
+  await go(kitchenX,kitchenY-swingSideDistance);await aim(kitchenX,kitchenY);
+  await expect(page.locator('.door-action')).toContainText('Open kitchen door');
   await page.screenshot({path:'test-results/hall-kitchen-door-closed.png'});
   await page.keyboard.press('e');await expect(page.locator('.door-action')).toContainText('Close');
   await expect.poll(async()=>(await state()).movingDoors).toHaveLength(0);
   await page.screenshot({path:'test-results/hall-kitchen-door-open.png'});return;
  }
- const x=id==='dining_room'?-9.6:6.4,stand=id==='dining_room'?-8.55:4.5;
- await go(stand,1.5);await go(stand,2.9);await aim(x,2.9);
+ const door=port(id==='dining_room'?'kitchen_door':'dining_door'),[x,y]=door.position;
+ const stand=x-door.outward[0]*(id==='dining_room'?1.05:swingSideDistance);
+ await go(stand,1.5);await go(stand,y);await aim(x,y);
  await page.screenshot({path:'test-results/'+id+'-door-closed.png'});
  await expect(page.locator('.door-action')).toContainText('Open');await page.keyboard.press('e');
  await expect(page.locator('.door-action')).toContainText('Close');

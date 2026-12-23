@@ -98,8 +98,7 @@
     "entries": [
       {
         "port": "entry_door",
-        "wall": "front",
-        "owner": false,
+        "lining": "concealed",
         "frame": false
       }
     ]

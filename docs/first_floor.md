@@ -19,7 +19,7 @@ Walk up the main staircase to reach the new floor. The corridor staircase rises 
 
 Connections follow the supplied cutaway and backgrounds. Footprints, unseen walls and metric dimensions are inferred. The 8 × 3.95 m music room clears the living-room ceiling and the corridor stairwell; the art-studio doorway connects through its own independent room space. The 13.2 m-wide security corridor clears the art-studio wing. The exterior keeps its complete facade and continuous canopy in a separate space; neither needs a cutout for the art-studio wing. The medical room and arcade have independent portal spaces; the widened arcade overlaps the medical room’s map footprint without sharing its rendered or navigable interior. These decisions can be adjusted as the rest of the house is mapped.
 
-`rooms/<id>/room.json` stores dimensions and wall-port declarations in `shell.entries`. `scripts/blender_shared/layout_shell.py` creates the simple shell, openings, trim, shared doors and optional corridor staircase. Individual navigation adapters enforce floor elevation, walls, furniture footprints and stair support. Each of these five builders adds its own `interior.py` callback to the common shell. The existing furnished rooms retain their own builders.
+`rooms/<id>/room.json` defines each opening in `ports`. Its outward normal selects the wall. The corresponding `shell.entries` item selects the frame, lining and hinge. `scripts/blender_shared/layout_shell.py` creates the simple shell, openings, trim, shared doors and optional corridor staircase. Individual navigation adapters enforce floor elevation, walls, furniture footprints and stair support. Each of these five builders adds its own `interior.py` callback to the common shell. The existing furnished rooms retain their own builders.
 
 Local starting links: `?room=library`, `plant_room`, `music_room`, `security_hall`, `medical_room` and `arcade`. The normal exterior start is unchanged.
 
@@ -27,15 +27,15 @@ Local starting links: `?room=library`, `plant_room`, `music_room`, `security_hal
 
 Docker/Blender builds, catalog validation, static compilation and typecheck pass. Sixteen focused navigation, model, portal and shared-asset checks pass. Five desktop Chrome checks walk a clear aisle in each furnished room without page errors; their screenshots and Blender reference renders were inspected. This does not constitute physical-mobile validation.
 
-The current furnished-room checks cover furniture collision and circulation, both sides of each shared doorway, the main stairs, the corridor stair headroom, actual model floor elevations and the retained independent room spaces. Rebuild the complete five-room group with the standard room commands; no authored door transforms or room placements changed.
+The current furnished-room checks cover furniture collision and circulation, both sides of each shared doorway, the main stairs, the corridor stair headroom, actual model floor elevations and the retained independent room spaces. Rebuild the group with the standard room commands. For changes to a door lining, rebuild both rooms at that opening.
 
 | Furnished package | Optimized GLB | Gzip download |
 |---|---:|---:|
-| Art studio (`plant_room`) | 359,340 B | 112,089 B |
-| Music room | 462,052 B | 132,077 B |
-| Security corridor | 1,811,528 B | 423,954 B |
-| Medical room | 370,692 B | 96,568 B |
-| Arcade | 477,420 B | 114,120 B |
+| Art studio (`plant_room`) | 360,384 B | 112,312 B |
+| Music room | 463,112 B | 132,188 B |
+| Security corridor | 1,814,280 B | 424,568 B |
+| Medical room | 371,756 B | 96,858 B |
+| Arcade | 478,484 B | 114,431 B |
 
 Each room build writes its furnished views to `generated/previews/rooms/<id>/`. [The first-floor preview script](../scripts/preview_first_floor.py) renders the landing and corridor separately from the living room and library. This keeps the exterior facade out of the art studio and the living room’s window scenery out of the music room. The paired open and closed views go to `generated/previews/assembly/`.
 

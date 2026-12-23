@@ -32,7 +32,6 @@ mat.node_tree.links.new(attr.outputs['Color'],e.inputs['Color']);mat.node_tree.l
 mat.diffuse_color=(1,1,1,1)
 # Keep front wall and ceiling separate so reference cutaway and interior views remain available.
 groups={}
-door_hinges={o['door_node']:Vector(o['door_hinge']) for o in objects if o.get('door_node') and not o.get('shared_asset')}
 # A small area source gives a soft penumbra. Lighting varies per vertex rather
 # than painting one color over each grid cell; textures and geometry stay sharp.
 lights=[Vector(v) for v in settings['lights']]
@@ -77,7 +76,6 @@ def emit(group,points,normal,base,colors=None):
 for oi,o in enumerate(objects):
  if o.get('shared_asset'):continue
  if o.get('bake_group'):group=o['bake_group']
- elif o.get('door_node'):group=o['door_node']
  # Unfurnished shells retain the default wall name, including doorway headers.
  elif o.name.startswith(('Front_inferred','Wall_front')):group='Cutaway_front'
  elif o.name.startswith('Ceiling_') or o.name.startswith('Stairwell_'):group='Cutaway_ceiling'
@@ -123,11 +121,10 @@ for o in shared:
  for c in list(o.users_collection):c.objects.unlink(o)
  baked.objects.link(o)
 for name,(vs,fs,cs) in groups.items():
- me=bpy.data.meshes.new(name);me.from_pydata([v-door_hinges[name] for v in vs] if name in door_hinges else vs,[],fs);me.materials.append(mat);me.update()
+ me=bpy.data.meshes.new(name);me.from_pydata(vs,[],fs);me.materials.append(mat);me.update()
  col=me.color_attributes.new(name='Col',type='FLOAT_COLOR',domain='POINT')
  for item,value in zip(col.data,cs):item.color=value
  ob=bpy.data.objects.new(name,me);baked.objects.link(ob)
- if name in door_hinges:ob.location=door_hinges[name]
  ob['lighting']='Baked direct light, three lit bands plus shadow; no global illumination'
 # All final surfaces use vertex-color emission: Cycles only rasterizes this fixed result.
 front=[o for o in baked.objects if o.name=='Cutaway_front']

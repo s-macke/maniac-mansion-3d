@@ -1,65 +1,90 @@
 # Shared EGA door library
 
-`generated/blender/shared/doors/standard_doors_v1.blend` and `generated/models/doors/standard_doors_v1.glb` define the common panelled wooden door. One `Standard_leaf` mesh includes both faces and handles; one `Standard_frame` mesh supplies the frame. A double doorway places two leaves and scales the same frame. Negative X placement mirrors the handle side.
-
-The leaf has unit body width/height and retains the established 0.13 m thickness. The frame is normalized to nominal opening width/height. Both use one vertex-color unlit material with neutral face/edge shading. They need no textures, browser lights, GI, or animation clips. Trim proportions scale with the door, so slight per-room variations are intentionally standardized. The library also includes `Pool_leaf` and `Pool_frame` (the pantry blue mesh door), `Security_leaf` and `Security_frame` (the reinforced landing door with original pixel artwork), and `Entrance_transom`. These distinctive designs use natural metre dimensions and a bottom-centre origin, with their visible face toward local negative Y. The standard leaf/frame keep their normalized dimensions and independent origins.
-
-The saved Blender scene arranges the door designs side by side at natural display proportions, with the transom above the wooden door. These object transforms are for inspection only: the GLB export and room builders use the underlying local-space meshes. `generated/previews/shared/doors.png` shows this arrangement.
+One kit supplies the panels, hardware, decorative casings and special designs. Each room supplies the opening and the lining through its part of the wall. The two rooms share one moving door, including when a double door has two panels.
 
 ## Authoring
 
+Declare the opening in the room’s `ports` array. Use the same port for the wall cut and the door. The builder derives the orientation, width, height and floor level from it. Positive local X goes right when looking out of the owning room. Depths are in metres, measured from the threshold into the room.
+
+```python
+from blender_shared.door_assets import doorway
+
+# The owner supplies the moving panel.
+doorway(config, geo, ports['dining_door'], wall_depth=.18,
+        hinge='left', node='Door_dining', label='Dining room door')
+
+# In the adjoining room the same opening needs only a casing and lining.
+doorway(config, geo, ports['kitchen_door'], wall_depth=.18)
+```
+
+| Parameter | Effect |
+|---|---|
+| `hinge` | `left` or `right` mirrors the panel and handle together. `double` places both leaves. Omit it on the receiving side. |
+| `frame` | Adds the stepped wood casing by default. Set to `False` where the artwork has another surround. |
+| `lining` | Match the profile on both sides. Choose `wood`, `metal`, `concealed` or `security` for the finish and clearances at the jambs and head. Use `None` for a bare opening such as the security stairs. |
+| `surface` | Mounts the casing on the room face of the wall and sets the panel just in front of it. Used on the hall side walls and in the living room. |
+| `leaf_depth`, `hinge_offset` | Override the closed panel depth and additional inward distance of the pivot to clear projecting trim. |
+| `asset` | Selects a normalized kit leaf. The default is `Standard_leaf`. |
+| `node`, `door_id`, `label` | Preserve a named pivot, runtime ID or action label when it differs from the port default. |
+
+`blender_shared.shell.side_door` cuts a rectangular side wall and calls this same builder. Rectangular rooms use `shell.entries` to name each port and choose its fittings. The port’s outward normal selects the wall for the opening, trim and wallpaper. Both sides can specify `frame` and `lining`. The room that specifies `hinge` owns the moving panel and can also set `hingeOffset`, `asset` and `label`. The low porch grating and the ladder hatches have their own surrounds.
+
+For example, the dungeon owns the reinforced door to the outer lab. Its entry specifies the panel and swing.
+
+```json
+{"port": "lab_door", "hinge": "left", "frame": false, "lining": "metal", "asset": "Dungeon_reinforced_leaf", "label": "Lab door"}
+```
+
+The outer lab needs only the matching opening and finish.
+
+```json
+{"port": "dungeon_door", "frame": false, "lining": "metal"}
+```
+
+The standard panel retains its 13 cm thickness and leaves 17.5 mm at each outer jamb and 5 cm above and below. A pair divides the remaining width evenly. The bevels meet at the center when closed and clear one another throughout the swing. The front entrance and the library use the same paired placement.
+
+The U-shaped lining in `blender_shared/door_lining.py` runs through the wall and covers the exposed edges of the molding. A tapered lip extends 12 mm past the threshold on each side so the portal image shows the same finish even at steep viewing angles. The casing colors remain visible on the face. The lining uses matching EGA shading in both rooms, has no sill across the floor and joins the room bake. Metal frames leave additional clearance for the relief on the moving panel.
+
+## Building and checking
+
 ```bash
-/path/to/blender -b -t 8 --python-exit-code 1 --python shared/doors/build.py
-BLENDER_BIN=/path/to/blender python3 scripts/build.py room connected_hall
+export BLENDER_BIN=/path/to/blender
+python3 scripts/build.py doors
+python3 scripts/build.py room connected_hall
 python3 scripts/build.py sync
 ```
 
-`designs.py` owns the distinctive door geometry; `build.py` packs all fourteen meshes into the same library. Rebuild/bake each affected indoor room after editing the kit. The room builder calls `blender_shared.door_assets.register` with door prefix, opening width and height. It derives transforms from the existing source construction, replaces standard components with shared mesh data in Blender, and writes `geometry.sharedAssets` plus `sharedAssetLibrary` to that room's generated manifest. New room builders can use the same helper and standard geometry recipe.
+`designs.py` supplies the geometry. `build.py` packs fourteen meshes into `generated/blender/shared/doors/standard_doors_v1.blend` and `generated/models/doors/standard_doors_v1.glb`. The saved Blender display positions and `generated/previews/shared/doors.png` are for inspection. Rooms use the underlying local meshes. Rebuild each affected room after changing a design, including both ends of a connection when changing the lining.
 
-Each instance records a kit mesh name and a Blender-space placement matrix. Interactive leaves also reference their existing `doorNode`; its pivot, swing direction, collision bounds and initial state stay in `geometry.doors`. Frames and unresolved closed doors are static instances. `register_static` attaches the distinctive designs from their room-local placement matrices. Their shapes are no longer generated by room builders. Linked rooms still have one owner for their moving leaf.
+The [Blender checks](../../docs/rebuilding.md#local-verification) sample every door swing at quarter-degree intervals against the complete fixed geometry of the owning room. In `web/tests/`, `door-frames.spec.ts` checks the open passage, the dimensions and colors at the join, the clearance for both rear hall doors and the paired leaves’ swept radius. `door-knobs.spec.ts` checks handle sides and `door-knobs-browser.spec.ts` checks both views of the kitchen door. Shared-asset tests cover kit requests, reloads and disposal.
 
-The bake retains shared instances in the editable/baked Blender scenes for previews and shadow queries, but excludes them from the room GLB. Moving leaves remain excluded from static shadow casting. Browser room files therefore contain openings and room geometry; the generated manifest supplies all door placement.
+## Runtime and ownership
 
-## Browser reuse and lifecycle
+The builder places shared meshes in Blender and writes their transforms to the generated room manifest. `geometry.sharedAssets` lists the instances. A moving leaf refers to its `doorNode` in `geometry.doors`, which records the pivot, swing angle and open bounds. Blender stores the open pose for inspection. The browser starts every interactive door closed and shares its state across both rooms.
 
-`shared-assets.ts` clones moving leaves while sharing their geometry/material. Static parts use per-room `InstancedMesh` batches. Mirrored static parts use a reflected batch object with positive-determinant instance matrices. This preserves face winding without duplicating geometry.
+The bake retains kit objects for previews, excludes moving geometry from static shadow queries and omits the kit meshes from room GLBs. The loader attaches the kit before marking a room ready. It batches static instances and shares the moving leaves’ geometry and material. A room unload releases its instance buffers and preserves door state. Walkthrough teardown releases the kit. The offline assembly resolves each pivot through its child’s `door_node` property because Blender can rename objects during assembly.
 
-The loader caches one promise per kit URL for the walkthrough session. A room becomes available only after its shared assets are attached, preventing entry before closed doors exist. Unloading a room disposes its own geometry and instance buffers, retains the shared kit, and preserves door state. Full walkthrough teardown disposes the kit once. A failed kit load produces an actionable load error.
+## Designs and hardware
 
-All interactive doors continue to start closed. No puzzles, locks or new destinations are introduced.
-
-
-## Appearance and validation
-
-All designs use the same unlit vertex-color material and neutral edge shading. The special doors use this reusable shading instead of a room-specific light pattern; room walls retain their soft baked lighting. Door opening dimensions, original face colors and placement are preserved. The pantry pool door is interactive and initially closed; its frame stays fixed. The landing security door starts closed and opens into the security corridor. Front and other connected doors keep their existing behavior.
-
-The browser loads one library for the house. Tests cover geometry reuse, mirrored instances, door collision and targeting, one library request, room reload and resource disposal. Open/closed Blender previews live in `generated/previews/assembly/`. The full-house door preview resolves each hinge through its shared leaf's `door_node` metadata, since Blender can rename duplicate objects when appending independent rooms into one scene.
-
-The builder collects parts in Blender collection order so exported faces have a stable order. Regenerate the library with `python3 scripts/build.py doors` and update browser copies with `python3 scripts/build.py sync`. The pool door’s mirrored parts use name order so independent exports produce the same GLB bytes.
-
-Runtime tests cover all fourteen library meshes, door interactions and resource reuse. The [Blender scene checks](../../docs/rebuilding.md#local-verification) also verify that the cellar door clears the planters and both windowed hall leaves clear their surroundings.
-
-`register_hinged` attaches the mesh-door leaf with its hinge, open rest transform, collision bounds and initially closed state. Both faces share the same source design.
-
-The reinforced door has separate leaf/frame meshes and solid mechanical relief on both faces. `register_hinged` supports unique instance names and multiple leaves per door; the living-room/library connection uses two mirrored leaves owned by the living room. `register_static` accepts unique instance names for repeated frames.
-
-`Concealed_leaf` is a flat red unit panel with the original paint blotch sampled from `source/room 027.png`. It reuses the standard hinge, interaction, collision and resource lifecycle. The den entry selects it through `shell.entries[].asset` and supplies a descriptive `label`; ordinary entries retain `Standard_leaf`. Adding this mesh preserves the existing seven templates and their transforms.
-
-`Grating_leaf` is the reusable metal-bar leaf of the low porch opening. Its frame stays in the exterior model; the leaf uses the same shared hinge, collision and disposal rules as doors. The crawl action requires it fully open.
-
-`Dungeon_leaf`, `Lab_leaf` and `Metal_leaf` are normalized unit leaves with original EGA colors from backgrounds 004, 030 and 031 on both faces. Their mechanical details have physical depth, use the same unlit material and hinge lifecycle, and are reused throughout the cellar extension. Closed placeholder leaves can select these assets too.
+- `Standard_leaf` has the same panels and knobs on both faces. Its handle is on local negative X. The kitchen door in the hall hinges on the right. The kitchen to dining connection follows the knob side shown in background 037 when viewed from dining.
+- `Standard_plain_leaf` omits both knobs and their backings for the cellar entrance in background 010.
+- `Standard_frame` scales with the opening. The triangular `Entrance_transom` uses its original dimensions.
+- `Pool_leaf` carries the screen, white rails and a positive-X handle on both faces. The blue `Pool_frame` stays behind its rails. The reinforced `Security_leaf` and `Security_frame` reproduce the landing door from background 011. Both pairs use natural dimensions. The screen and security panel sit 4 mm above the floor. The security panel’s center is 20 cm inside the kit origin, so the builder offsets it by another 11 cm to clear the frame and keep the wheel inside the hall.
+- `Concealed_leaf` uses the red panel and paint blotch from background 027. Its black return continues through to the ladder shaft.
+- `Grating_leaf` uses the existing porch frame. The crawl action requires it fully open.
+- `Dungeon_leaf`, `Lab_leaf` and `Metal_leaf` use the original colors from backgrounds 004, 030 and 031. `Dungeon_reinforced_leaf` is the distinct left-hand door from 004 with nested panels, twin crossbars, keepers and padlocks. These locks are scenery.
 
 ## Mechanical relief
 
 `designs.py` defines source-aligned profiles for the landing security door's
-crossbars, keypad case, wheel/lever and bolt heads; the dungeon door's locking
-bar, wheel and keeper; the lab door's display, wheel and fasteners; and the plain
+crossbars, keypad case, wheel/lever and bolt heads, the dungeon door's locking
+bar, wheel and keeper, the lab door's display, wheel and fasteners, and the plain
 metal door's handle. The double-barred dungeon door also has raised nested
 panels and hinge plates beneath its existing solid bars and padlocks.
 
 The plain metal door uses only the gray door area of background 031,
 `(378,18)-(391,109)`, excluding the blue floor and surrounding wall. Its core,
-edges and both faces are gray metal; the handle and seams remain dark. The
+edges and both faces are gray metal. The handle and seams remain dark. The
 handle relief is aligned to this corrected crop.
 
 The lab door leading into the meteor room has a cyan metal core matching
@@ -70,50 +95,10 @@ lower-left corner are replaced by the same cyan metal continuation.
 The original color runs form the front surfaces of these solid profiles, with
 side faces at changes in depth and recessed dark seams. There are no image
 textures, normal maps or additional runtime materials. Both faces receive the
-same geometry; the deepest mechanisms project up to 19 cm beyond their original
-artwork plane. Leaf width/height and pivot locations stay unchanged. Rebuild the
-six owning rooms (`connected_hall`, `cellar`, `dungeon`, `outer_lab`, `main_lab`,
+same geometry. The deepest mechanisms project up to 19 cm beyond their original
+artwork plane. Rebuild the
+six rooms with these door designs (`connected_hall`, `cellar`, `dungeon`, `outer_lab`, `main_lab`,
 `meteor_chamber`) after a kit edit to regenerate collision bounds and previews.
 
 The door build additionally writes oblique `*_relief.png` close-ups under
 `generated/previews/shared/`. The saved `.blend` retains the full library layout.
-
-The revised compact library is 2,550,208 bytes (499,861 bytes gzip), shared once
-across the house. Validation covers relief on both faces, all moving mesh bounds,
-hinge/handle alignment, collision, opening state and shared-resource reuse. Twelve
-focused checks pass; a desktop browser review opened the reinforced door and
-crossed into the hall. The nine other kit components retain identical geometry
-and colors; the mechanical relief preserves the source face colors. The plain
-metal leaf deliberately excludes the former crop's blue floor/wall pixels and
-uses a neutral gray core; a full vertex-color check covers both faces and edges.
-
-## Knobs and hinges
-
-The normalized `Standard_leaf` has its physical knobs on local negative X
-on both faces, so a moving instance must hinge at local positive X after
-accounting for its placement and mirroring. `Pool_leaf` has a positive-X handle
-and a negative-X hinge. Mirroring the leaf also mirrors the handle side.
-
-`Standard_plain_leaf` reuses the wooden panel design without either knob or
-knob backing. The hall cellar door selects it through the optional
-`register(..., leaf_assets={...})` mapping, matching background 010. The
-hall kitchen door hinges on its right edge, opposite the original left knob.
-The kitchen/dining connection uses `reverse_hinge=True` to mirror the handle
-and hinge together: its knob is on the left when viewed from the dining room,
-matching background 037. It remains one kitchen-owned leaf, opening into the
-kitchen. The two original backgrounds depict inconsistent handedness when
-treated as opposite faces of one door; this connection follows the dining view.
-
-`door-knobs.spec.ts` audits handle/hinge sides across all moving standard,
-screen and offset-handle cellar leaves using the generated placements;
-center-wheel security/lab leaves and handleless panels/gratings are separate
-designs. `door-knobs-browser.spec.ts` checks both views of the kitchen/dining door.
-
-Validation: all 30 moving leaves have edge pivots; offset handles are opposite
-their hinges. The kit, hall and kitchen were rebuilt. Eighteen focused checks
-pass, including actual-mesh collision, closed/open sightlines, return travel
-and shared-kit disposal. Three desktop Chrome reviews pass: both sides of the
-kitchen/dining leaf and the hall hardware corrections; screenshots were inspected.
-Production build, typecheck and catalog checks pass. No physical-mobile test.
-
-`Dungeon_reinforced_leaf` is the distinct left-hand dungeon door from background 004: nested source panels with solid twin crossbars, keepers and padlocks. It shares the existing closed-first door lifecycle; the locks are scenery and add no gameplay restriction.

@@ -1,12 +1,15 @@
 # Entrance hall and landing — current package v6
 
-The entrance (010), staircase and upper landing (011) form one continuous unit. The builder generates entrance geometry in memory through the local `entrance.py` module, then adds the landing and current doors. No intermediate Blender scene is needed. The hall owns the interactive front double doors and the leaves connecting to the living room and kitchen. The rear kitchen entry fits below the gallery. The hall also owns the landing doors to the plant room, music room and security corridor. The reinforced door has separate shared leaf/frame meshes and opens from both sides.
+The entrance (010), staircase and upper landing (011) form one continuous unit. The builder generates entrance geometry in memory through the local `entrance.py` module, then adds the landing and current doors. No intermediate Blender scene is needed. The hall owns the interactive front double doors and the doors to the living room, kitchen and cellar. The rear kitchen entry fits below the gallery. The hall also owns the landing doors to the plant room, music room and security corridor. The reinforced door has separate shared leaf/frame meshes and opens from both sides.
 
-The landing’s centre opening is 2.95 m high on both sides. The staircase dimensions and planter centres live in `room.json`. The right planter sits at `(2.10, 4.75)` with three shorter leaves to clear the staircase and the cellar door throughout its 90° swing.
+The landing’s centre opening is 2.95 m high on both sides. A black lining reaches the front of the security frame. The wheel on the reverse stays inside the hall when closed, and the panel clears the frame throughout the swing. The staircase dimensions and planter centres live in `room.json`. The right planter sits at `(2.10, 4.75)` with three shorter leaves to clear the staircase and the cellar door throughout its 90° swing.
+
+The wall openings and the [shared doors](../../shared/doors/README.md) use the same port dimensions. The entrance, living-room and gallery side casings sit on the paneling. The two rear pivots project past the deep rails. The two front leaves meet under the original triangular window, with a wooden head and jambs extending to the porch.
 
 ## Files and rebuild
 
-- `entrance.py`: entrance geometry generator used by the combined hall builder.
+- `entrance.py` builds the lower hall.
+- `walls.py` cuts the openings and fits the stripes, wood panels and rails around them on both levels.
 - `build.py` and `room.json`: current geometry recipe, ports, navigation dimensions and bake settings.
 - `generated/blender/connected_hall/connected_hall_source_v6.blend`: editable source scene.
 - `generated/blender/connected_hall/connected_hall_v6.blend`: baked Blender scene, including shared doors for previews.

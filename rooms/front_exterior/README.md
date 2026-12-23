@@ -1,6 +1,8 @@
 # Front exterior — current package v3
 
-The exterior follows backgrounds 001, 044 and 047. Lawn elevation is -1.2 m; eight steps reach the porch at hall level. Roof and tower proportions are provisional. Both stair-side bushes and the recessed metal grating behind the left bush are present. The `under_porch_grating` now connects to the under-house passage (029) through a low portal. Its shared metal leaf starts closed; approach beside the left bush, open it, then use the crouched passage action. See [cellar routes](../../docs/cellar.md). The hall owns the front double doors.
+The exterior follows backgrounds 001, 044 and 047. Lawn elevation is -1.2 m; eight steps reach the porch at hall level. Roof and tower proportions are provisional. Both stair-side bushes and the recessed metal grating behind the left bush are present. The `under_porch_grating` now connects to the under-house passage (029) through a low portal. Its shared metal leaf starts closed; approach beside the left bush, open it, then use the crouched passage action. See [cellar routes](../../docs/cellar.md). The hall owns the front double doors. The exterior continues the wood lining through the facade to the porch beam.
+
+The grating, recess and surrounding brickwork all use the `under_porch_grating` opening in `ports`. The two inner faces sit behind the metal surround so the outer bars clear them as the grating swings.
 
 The builder records walking bounds for all six porch sills and both stair-foot posts and finials. Step heights use the upper tread at an exact riser, including after the exterior placement rotation.
 

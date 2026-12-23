@@ -7,6 +7,7 @@ import math
 import random
 import bpy
 from mathutils import Matrix
+from .shell import port_wall
 
 # Only seamless architectural finishes: no openings, lights, furniture or decals.
 COPIES = {
@@ -30,7 +31,8 @@ def apply(g, c):
     T = cfg.get('wallThickness', 0); H = cfg.get('height', 3.5)
     y = T + c.get('shell', {}).get('frontOffset', 0)
     ports = {p['id']: p for p in c['ports']}
-    holes = [ports[e['port']] for e in c.get('shell', {}).get('entries', []) if e['wall'] == 'front']
+    openings = (ports[e['port']] for e in c.get('shell', {}).get('entries', []))
+    holes = [p for p in openings if port_wall(p) == 'front']
     before = set(bpy.data.objects)
     g.active = 'Architecture'
     # Existing generic skirting would hide the original lower panels/tiles.

@@ -1,76 +1,111 @@
-"""Replace standard door construction meshes with reusable kit instances.
-Room builders keep dimensions and openings; the common kit owns appearance.
-"""
-import bpy,json,math
+"""Place reusable doors from authored openings in Blender coordinates."""
+import math
 from pathlib import Path
-from mathutils import Matrix,Vector
-ROOT=Path(__file__).resolve().parents[2]
-KIT='generated/models/doors/standard_doors_v1.glb'
 
-def register(config,specs,*,leaf_assets=None):
- leaf_assets=leaf_assets or {}
- names=list(dict.fromkeys(['Standard_leaf','Standard_frame',*leaf_assets.values()]))
- bpy.context.view_layer.update()
- with bpy.data.libraries.load(str(ROOT/'generated/blender/shared/doors/standard_doors_v1.blend'),link=False) as (a,b):b.meshes=list(names)
- meshes=dict(zip(names,b.meshes));instances=[];remove=set()
- leaves_by_node={l['node']:l for d in config['geometry'].get('doors',[]) for l in d['leaves']}
- def instance(id,asset,matrix,collection,door_node=None):
-  entry={'id':id,'asset':asset,'matrix':[float(matrix[r][c]) for c in range(4) for r in range(4)]}
-  o=bpy.data.objects.new('Shared_'+id,meshes[asset]);collection.objects.link(o);o['shared_asset']=asset
-  if door_node:
-   leaf=leaves_by_node[door_node]
-   if asset!='Standard_leaf':
-    points=[matrix@v.co for v in meshes[asset].vertices]
-    leaf['min']=[min(p[i] for p in points) for i in range(3)]
-    leaf['max']=[max(p[i] for p in points) for i in range(3)]
-   hinge=Vector(leaf['hinge']);pivot=bpy.data.objects.new(door_node,None);collection.objects.link(pivot);pivot.location=hinge;pivot['shared_asset']='pivot'
-   matrix=Matrix.Translation(-hinge)@matrix;entry['matrix']=[float(matrix[r][c]) for c in range(4) for r in range(4)];entry['doorNode']=door_node
-   o.parent=pivot;o['door_node']=door_node
-  o.matrix_local=matrix;instances.append(entry)
- for prefix,width,height in specs:
-  parts=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith(tuple(prefix+s for s in ['_leaf','_raised_panel','_knob','_jamb','_lintel']))]
-  if not parts:raise ValueError('Missing standard door: '+prefix)
-  remove.update(parts);frame=bpy.data.objects.get(prefix+'_jamb')
-  if frame:
-   matrix=frame.matrix_world@Matrix.Translation(Vector(((width+.21)/2-.019,.1,-height/2)))@Matrix.Diagonal(Vector((width,1,height,1)))
-   instance(prefix+'_frame','Standard_frame',matrix,frame.users_collection[0])
-  for leaf in [o for o in parts if o.name.startswith(prefix+'_leaf')]:
-   node=leaf.get('door_node');knobs=[o for o in parts if o.name.startswith(prefix+'_knob') and (not node or o.get('door_node')==node)]
-   # Choose the nearest handle, including mirrored double leaves and existing open poses.
-   knob=min(knobs,key=lambda o:(o.matrix_world.translation-leaf.matrix_world.translation).length)
-   local=leaf.matrix_world.inverted()@knob.matrix_world.translation;mirror=-1 if local.x>0 else 1
-   xs=[v.co.x for v in leaf.data.vertices];zs=[v.co.z for v in leaf.data.vertices]
-   matrix=leaf.matrix_world@Matrix.Diagonal(Vector(((max(xs)-min(xs))*mirror,1,max(zs)-min(zs),1)))
-   instance(leaf.name,leaf_assets.get(prefix,'Standard_leaf'),matrix,leaf.users_collection[0],node)
- for o in remove:bpy.data.objects.remove(o,do_unlink=True)
- config['geometry']['sharedAssets']=instances;config['sharedAssetLibrary']=KIT
- bpy.context.view_layer.update()
- return instances
+import bpy
+from mathutils import Matrix, Vector
+
+from .collision import bounds
+from .door_lining import line_doorway
+
+ROOT = Path(__file__).resolve().parents[2]
+KIT = 'generated/models/doors/standard_doors_v1.glb'
+LIBRARY = ROOT / 'generated/blender/shared/doors/standard_doors_v1.blend'
 
 
-def register_static(config,specs):
- """Attach distinctive library meshes; specs are (asset, placement matrix, collection)."""
- names=list(dict.fromkeys(spec[0] for spec in specs))
- with bpy.data.libraries.load(str(ROOT/'generated/blender/shared/doors/standard_doors_v1.blend'),link=False) as (a,b):b.meshes=list(names)
- meshes=dict(zip(names,b.meshes))
- for spec in specs:
-  asset,matrix,collection=spec[:3];instance_id=spec[3] if len(spec)>3 else asset
-  obj=bpy.data.objects.new('Shared_'+instance_id,meshes[asset]);collection.objects.link(obj);obj.matrix_world=matrix;obj['shared_asset']=asset
-  config['geometry']['sharedAssets'].append({'id':instance_id,'asset':asset,'matrix':[float(matrix[r][c]) for c in range(4) for r in range(4)]})
- bpy.context.view_layer.update()
+def _instance(config, asset, matrix, collection, instance_id, pivot=None):
+    """Use one kit mesh per design in the room and record its local transform."""
+    mesh = bpy.data.meshes.get(asset)
+    if mesh is None:
+        with bpy.data.libraries.load(str(LIBRARY), link=False) as (_, data):
+            data.meshes = [asset]
+        mesh = data.meshes[0]
+    obj = bpy.data.objects.new('Shared_' + instance_id, mesh)
+    collection.objects.link(obj)
+    obj['shared_asset'] = asset
+    entry = {'id': instance_id, 'asset': asset,
+             'matrix': [v for column in matrix.col for v in column]}
+    if pivot:
+        obj.parent = pivot
+        obj['door_node'] = entry['doorNode'] = pivot.name
+    obj.matrix_local = matrix
+    config['sharedAssetLibrary'] = KIT
+    config['geometry']['sharedAssets'].append(entry)
+    return mesh
 
 
-def register_hinged(config,asset,closed_matrix,hinge,angle,collection,*,port,node,label,instance_id=None,append_leaf=False):
- """Attach a library leaf in its open rest pose; runtime closes it initially."""
- with bpy.data.libraries.load(str(ROOT/'generated/blender/shared/doors/standard_doors_v1.blend'),link=False) as (a,b):b.meshes=[asset]
- mesh=b.meshes[0];hinge=Vector(hinge)
- opened=Matrix.Translation(hinge)@Matrix.Rotation(angle,4,'Z')@Matrix.Translation(-hinge)@closed_matrix
- points=[opened@v.co for v in mesh.vertices]
- leaf={'node':node,'hinge':list(hinge),'openAngle':angle,'min':[min(p[i] for p in points) for i in range(3)],'max':[max(p[i] for p in points) for i in range(3)]}
- previous=next((d['leaves'] for d in config['geometry'].get('doors',[]) if d['id']==port),[]) if append_leaf else []
- config['geometry']['doors']=[d for d in config['geometry'].get('doors',[]) if d['id']!=port]+[{'id':port,'label':label,'port':port,'initialOpen':False,'leaves':previous+[leaf]}]
- pivot=bpy.data.objects.new(node,None);collection.objects.link(pivot);pivot.location=hinge;pivot['shared_asset']='pivot'
- obj=bpy.data.objects.new('Shared_'+asset,mesh);collection.objects.link(obj);obj.parent=pivot;obj['shared_asset']=asset;obj['door_node']=node
- local=Matrix.Translation(-hinge)@opened;obj.matrix_local=local
- config['geometry']['sharedAssets'].append({'id':instance_id or asset,'asset':asset,'doorNode':node,'matrix':[float(local[r][c]) for c in range(4) for r in range(4)]})
- bpy.context.view_layer.update()
+def register_static(config, asset, matrix, collection, *, instance_id=None):
+    _instance(config, asset, matrix, collection, instance_id or asset)
+
+
+def register_hinged(config, asset, closed_matrix, hinge, angle, collection, *,
+                    port, node, label, door_id=None, instance_id=None):
+    """Blender shows the open pose. The browser starts every door closed."""
+    doors = config['geometry']['doors']
+    key = door_id or port
+    door = next((d for d in doors if d['id'] == key), None)
+    if door is None:
+        door = {'id': key, 'label': label, 'port': port, 'initialOpen': False, 'leaves': []}
+        doors.append(door)
+    hinge = Vector(hinge)
+    pivot = bpy.data.objects.new(node, None)
+    collection.objects.link(pivot)
+    pivot.location = hinge
+    pivot['shared_asset'] = 'pivot'
+    local = Matrix.Rotation(angle, 4, 'Z') @ Matrix.Translation(-hinge) @ closed_matrix
+    mesh = _instance(config, asset, local, collection, instance_id or asset, pivot)
+    opened = Matrix.Translation(hinge) @ local
+    door['leaves'].append({'node': node, 'hinge': list(hinge), 'openAngle': angle,
+                           **bounds(opened @ v.co for v in mesh.vertices)})
+
+
+def port_matrix(port):
+    """Local X goes right as seen from this room, positive Y points out."""
+    nx, ny = port['outward']
+    return Matrix.Translation(port['position']) @ Matrix.Rotation(math.atan2(-nx, ny), 4, 'Z')
+
+
+def leaf_size(width, height, count=1):
+    """Reserve 17.5 mm at each outer jamb and 50 mm above and below the panels."""
+    return (width - .035) / count, height - .10
+
+
+def doorway(config, geo, port, wall_depth, *, hinge=None, frame=True, lining='wood',
+            asset='Standard_leaf', surface=False, leaf_depth=None, hinge_offset=None,
+            cutaway=False, node=None, label=None, door_id=None):
+    """Build one side of a doorway. Only the owner specifies a hinge.
+
+    Depths run from the threshold into this room. A surface-mounted casing
+    sits on the room face of the wall. A recessed casing sits at the opening.
+    The pivot can stand farther into the room to clear projecting wall trim.
+    """
+    key = port['id']
+    width, height = port['width'], port['height']
+    base = port_matrix(port)
+    collection = geo.collections.get('Doors', geo.collections['Architecture'])
+    mount = wall_depth if surface else 0
+    if frame:
+        casing = base @ Matrix.Translation((0, -mount, 0)) @ Matrix.Diagonal((width, 1, height, 1))
+        register_static(config, 'Standard_frame', casing, collection, instance_id=key + '_frame')
+    # The outermost strip of the stepped casing projects 154.5 mm.
+    depth = max(wall_depth, mount + .1545 if frame else 0)
+    line_doorway(geo, port, depth + .002, profile=lining, cutaway=cutaway)
+    if hinge is None:
+        return
+
+    sides = {'left': (-1,), 'right': (1,), 'double': (-1, 1)}[hinge]
+    if leaf_depth is None:
+        leaf_depth = wall_depth + (.18 if surface else 0)
+    if hinge_offset is None:
+        hinge_offset = 0 if surface or len(sides) == 2 else .022
+    span, leaf_height = leaf_size(width, height, len(sides))
+    for index, side in enumerate(sides):
+        suffix = '_' + str(index) if len(sides) == 2 else ''
+        center = side * span / 2 if len(sides) == 2 else 0
+        closed = (base @ Matrix.Translation((center, -leaf_depth, height / 2))
+                  @ Matrix.Diagonal((side * span, 1, leaf_height, 1)))
+        instance = key + '_leaf' + suffix
+        pivot = base @ Vector((side * width / 2, -leaf_depth - hinge_offset, 0))
+        register_hinged(config, asset, closed, pivot, side * math.pi / 2, collection,
+                        port=key, node=(node or 'Door_' + key) + suffix, door_id=door_id,
+                        label=label or key.replace('_', ' ').capitalize(), instance_id=instance)

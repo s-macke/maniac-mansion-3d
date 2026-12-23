@@ -3,48 +3,35 @@ Generates entrance and landing directly from their room geometry recipes. Run wi
 """
 import bpy, math, json, sys
 from pathlib import Path
-from mathutils import Vector, Matrix
+from mathutils import Matrix, Vector
 ROOT=Path(__file__).resolve().parents[2];OUT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'scripts'))
 from room_config import load_config,save_generated,manifest_path
-from blender_shared.geometry import Geometry, linear
+from blender_shared.geometry import linear
+from blender_shared.door_assets import doorway, port_matrix, register_static, register_hinged
+from blender_shared.door_lining import line_doorway
 CONFIG=load_config(OUT/'room.json',prepare=True)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from entrance import build_entrance
-left,right=build_entrance(CONFIG['geometry'])
+from walls import THICKNESS, wall
+openings={p['id']:p for p in CONFIG['ports']}
+geo,left,right=build_entrance(CONFIG['geometry'],openings)
 stair=CONFIG['geometry']['stair'];gallery=CONFIG['geometry']['gallery']
 Z=stair['rise'];BACK=gallery['back'];EDGE=gallery['front'];TOP=stair['y']+stair['length']
 W=gallery['halfWidth'];opening_left=gallery['openingLeft'];opening_right=gallery['openingRight']
-center_port=next(p for p in CONFIG['ports'] if p['id']=='landing_center')
-center_x=center_port['position'][0]
-bpy.context.preferences.filepaths.save_version=0
+center_port=openings['landing_center']
 scene=bpy.context.scene
-collections={n:bpy.data.collections[n] for n in ['Architecture','Doors','Staircase','Clock','Plants','Pixel_ornaments','Cameras','Collision','Reference']}
+collections,mats=geo.collections,geo.mats
 for name in ['Landing','Landing_art']:
  c=bpy.data.collections.new(name);scene.collection.children.link(c);collections[name]=c
-mats={m.name.removeprefix('EGA_'):m for m in bpy.data.materials if m.name.startswith('EGA_')}
-geo=Geometry(collections,mats)
-put,box,mesh,beam,cyl,sphere,localbox,wall,door,camera=[getattr(geo,n) for n in ['put','box','mesh','beam','cyl','sphere','localbox','wall','door','camera']]
 geo.active='Architecture'
-if next(p for p in CONFIG['ports'] if p['id']=='right_side')['state']=='open':
- # Meet the neighboring carpet exactly, without coplanar floor overlap.
- floor=bpy.data.objects['Red_floor'];floor.scale.x=12.9/13;floor.location.x=-.05
-for o in list(bpy.data.objects):
- if o.name.startswith(('Ceiling_','Stairwell_')):bpy.data.objects.remove(o,do_unlink=True)
-# The gallery floor replaces the old upper strip of the rear downstairs wall.
-for o in list(collections['Architecture'].objects):
- if not o.name.startswith('Back_'):continue
- inv=o.matrix_world.inverted();zs=[(o.matrix_world@v.co).z for v in o.data.vertices]
- if min(zs)>=3.18:bpy.data.objects.remove(o,do_unlink=True);continue
- for v in o.data.vertices:
-  p=o.matrix_world@v.co;p.z=min(p.z,3.18);v.co=inv@p
-for o in collections['Pixel_ornaments'].objects:o.location.z-=.25
+put,box,mesh,beam,cyl,sphere,camera=geo.put,geo.box,geo.mesh,geo.beam,geo.cyl,geo.sphere,geo.camera
 # Double-height outer shell, following the same wall finish.
-for name,width,origin,rot in [('Atrium_left',5.95,(-6.4,2.975),math.pi/2),('Atrium_right',5.95,(6.4,2.975),-math.pi/2),('Front_inferred_upper',12.8,(0,0),math.pi)]:
- before=set(bpy.data.objects);wall(name,width,origin,rot,[])
- for o in set(bpy.data.objects)-before:o.location.z+=Z
-# Match lower/upper shell joins cleanly: upper cladding overlaps only the hidden solid shell.
+side_x=W-THICKNESS
+wall(geo,'Atrium_left',5.95,(-side_x,2.975),math.pi/2,base=Z)
+wall(geo,'Atrium_right',5.95,(side_x,2.975),-math.pi/2,base=Z)
+wall(geo,'Front_inferred_upper',2*W,(0,0),math.pi,base=Z)
 geo.active='Landing'
 # Preserve the staircase's angled final tread. The gallery floor meets that
 # exact diagonal edge, so no gap or invisible threshold is needed.
@@ -53,15 +40,10 @@ for i,(a,b) in enumerate(zip(boundary,boundary[1:])):
  quad=[a,b,(b[0],BACK),(a[0],BACK)]
  verts=[(x,y,z) for z in [Z-.20,Z] for x,y in quad]
  mesh('Gallery_floor_'+str(i),verts,[(4,5,6,7),(3,2,1,0),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'red')
-# Upper rear and side walls with real doorway apertures behind closed leaves.
-for name,width,origin,rot,doors in [('Gallery_back',2*W,(0,BACK),0,[(center_x,center_port['width'],center_port['height'])]),('Gallery_left',3.8,(-W,7.85),math.pi/2,[(.65,1.05,2.72)]),('Gallery_right',3.8,(W,7.85),-math.pi/2,[(-.65,1.05,2.72)])]:
- before=set(bpy.data.objects);wall(name,width,origin,rot,doors)
- # Crown moulding continues above the door headers; only low rails need jamb gaps.
- for u,w,h in doors:localbox(name+'_crown_above_door',u,-.08,3.61,w,.12,.07,'brown',origin,rot)
- for o in set(bpy.data.objects)-before:o.location.z+=Z
-for name,u,origin,rot in [('Landing_left_door',.65,(-6.4,7.85),math.pi/2),('Landing_right_door',-.65,(6.4,7.85),-math.pi/2)]:
- before=set(bpy.data.objects);door(name,u,1.05,2.72,origin,rot)
- for o in set(bpy.data.objects)-before:o.location.z+=Z
+# Upper rear and side walls with the same apertures as the door kit.
+wall(geo,'Gallery_back',2*W,(0,BACK),0,[center_port],base=Z)
+wall(geo,'Gallery_left',3.8,(-side_x,7.85),math.pi/2,[openings['landing_left']],base=Z)
+wall(geo,'Gallery_right',3.8,(side_x,7.85),-math.pi/2,[openings['landing_right']],base=Z)
 # Visible wood fascia and a balustrade with an open stair arrival in its center.
 def railing(a,b):
  beam('Gallery_rail_ink',(*a,Z+.99),(*b,Z+.99),.13,'black')
@@ -148,81 +130,39 @@ for x in [opening_left,opening_right]:
   bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=.045,radius2=0,depth=.17,location=(x+dx,EDGE,Z+1.37));put(bpy.context.object,'Gallery_finial_crown','yellow')
 geo.active='Architecture'
 box('Ceiling_combined',(0,BACK/2,7.11),(13,BACK+.1,.20),'cyan')
-# Existing cutaway behavior remains available, while all surfaces export normally.
-for o in bpy.data.objects:
- if o.type=='MESH' and any(c.name in ['Architecture','Doors','Staircase','Clock','Plants','Pixel_ornaments','Landing','Landing_art'] for c in o.users_collection):o.hide_render=False
-# The shared wall occupies the hall side of the port plane. Its neighboring
-# room owns the other half; neither room's back faces intrude into the other.
-if next(p for p in CONFIG['ports'] if p['id']=='right_side')['state']=='open':
- for o in bpy.data.objects:
-  if o.type=='MESH' and o.name.startswith(('Right_','Atrium_right','Gallery_right')):o.location.x-=.22
-CONFIG['geometry']['doors']=[]
-def movable(parts,hinge,angle,node):
- bpy.context.view_layer.update()
- points=[o.matrix_world@v.co for o in parts for v in o.data.vertices]
- for o in parts:o['door_node']=node;o['door_hinge']=list(hinge)
- return {'node':node,'hinge':list(hinge),'openAngle':angle,'min':[min(p[i] for p in points) for i in range(3)],'max':[max(p[i] for p in points) for i in range(3)]}
-# One shared physical leaf, owned by the hall, swings inward around its south hinge.
-if next(p for p in CONFIG['ports'] if p['id']=='right_side')['state']=='open':
- leaf=bpy.data.objects['Right_side_leaf']
- parts=[o for o in bpy.data.objects if o.name.startswith(('Right_side_leaf','Right_side_raised_panel','Right_side_knob'))]
- for o in list(parts):
-  if o==leaf:continue
-  back=o.copy();back.data=o.data.copy();collections['Doors'].objects.link(back)
-  back.name=o.name+'_back';back.location.x=2*leaf.location.x-o.location.x;parts.append(back)
- bpy.context.view_layer.update()
- hinge=Vector((leaf.location.x,3.15-1.05/2,0))
- swing=Matrix.Translation(hinge)@Matrix.Rotation(math.pi/2,4,'Z')@Matrix.Translation(-hinge)
- for o in parts:o.matrix_world=swing@o.matrix_world
- bpy.context.view_layer.update()
- CONFIG['geometry']['doors'].append({'id':'living_door','label':'Living room door','port':'right_side','initialOpen':False,'leaves':[movable(parts,hinge,math.pi/2,'Door_living')]})
-# Preserve both entrance leaves and swing them inward, one from each jamb.
-if next(p for p in CONFIG['ports'] if p['id']=='entrance')['state']=='open':
- for o in bpy.data.objects:
-  if o.type=='MESH' and o.name.startswith(('Left_','Atrium_left','Gallery_left','Front_double')):o.location.x+=.22
- floor=bpy.data.objects['Red_floor'];floor.scale.x=12.8/13;floor.location.x=0
- bpy.context.view_layer.update()
- leaves=sorted([o for o in bpy.data.objects if o.name.startswith('Front_double_leaf')],key=lambda o:o.location.y)
- entrance={'id':'front_doors','label':'Front doors','port':'entrance','initialOpen':False,'leaves':[]};CONFIG['geometry']['doors'].append(entrance)
- decorations=[o for o in bpy.data.objects if o.name.startswith(('Front_double_raised_panel','Front_double_knob'))]
- for i,leaf in enumerate(leaves):
-  parts=[leaf]+[o for o in decorations if min(leaves,key=lambda l:abs(l.location.y-o.location.y))==leaf]
-  for o in list(parts):
-   if o==leaf:continue
-   back=o.copy();back.data=o.data.copy();collections['Doors'].objects.link(back);back.name=o.name+'_back';back.location.x=2*leaf.location.x-o.location.x;parts.append(back)
-  bpy.context.view_layer.update()
-  hinge=Vector((leaf.location.x,2.35+(-1 if i==0 else 1)*1.85/2,0))
-  swing=Matrix.Translation(hinge)@Matrix.Rotation((-1 if i==0 else 1)*math.pi/2,4,'Z')@Matrix.Translation(-hinge)
-  for o in parts:o.matrix_world=swing@o.matrix_world
-  bpy.context.view_layer.update()
-  entrance['leaves'].append(movable(parts,hinge,(-1 if i==0 else 1)*math.pi/2,'Door_front_'+str(i)))
-# The kitchen occupies the space behind the lower rear wall, below the gallery.
-if next(p for p in CONFIG['ports'] if p['id']=='rear_left')['state']=='open':
- for o in collections['Architecture'].objects:
-  if o.name.startswith('Back_'):o.location.y-=.22
- leaf=bpy.data.objects['Rear_left_leaf']
- parts=[o for o in bpy.data.objects if o.name.startswith(('Rear_left_leaf','Rear_left_raised_panel','Rear_left_knob'))]
- for o in list(parts):
-  if o==leaf:continue
-  back=o.copy();back.data=o.data.copy();collections['Doors'].objects.link(back)
-  back.name=o.name+'_back';back.location.y=2*leaf.location.y-o.location.y;parts.append(back)
- bpy.context.view_layer.update()
- hinge=Vector((-3.72+1.30/2,leaf.location.y,0));angle=math.pi/2
- swing=Matrix.Translation(hinge)@Matrix.Rotation(angle,4,'Z')@Matrix.Translation(-hinge)
- for o in parts:o.matrix_world=swing@o.matrix_world
- CONFIG['geometry']['doors'].append({'id':'kitchen_door','label':'Kitchen door','port':'rear_left','initialOpen':False,'leaves':[movable(parts,hinge,angle,'Door_kitchen')]})
-# Cellar entrance, matching the kitchen's existing shared hinge setup.
-leaf=bpy.data.objects['Rear_right_leaf']
-parts=[o for o in bpy.data.objects if o.name.startswith(('Rear_right_leaf','Rear_right_raised_panel','Rear_right_knob'))]
-for o in list(parts):
- if o==leaf:continue
- back=o.copy();back.data=o.data.copy();collections['Doors'].objects.link(back);back.name=o.name+'_back';back.location.y=2*leaf.location.y-o.location.y;parts.append(back)
-bpy.context.view_layer.update()
-hinge=Vector((3.12-1.3/2,leaf.location.y,0));angle=-math.pi/2
-swing=Matrix.Translation(hinge)@Matrix.Rotation(angle,4,'Z')@Matrix.Translation(-hinge)
-for o in parts:o.matrix_world=swing@o.matrix_world
-CONFIG['geometry']['doors'].append({'id':'cellar_door','label':'Cellar door','port':'rear_right','initialOpen':False,'leaves':[movable(parts,hinge,angle,'Door_cellar')]})
-CONFIG['geometry']['doorObstacles']=[]
+# The entrance and living-room casings sit on the face of the paneling.
+doorway(CONFIG,geo,openings['right_side'],THICKNESS,surface=True,hinge='right',
+        door_id='living_door',node='Door_living',label='Living room door')
+front=openings['entrance']
+doorway(CONFIG,geo,front,THICKNESS,surface=True,hinge='double',
+        door_id='front_doors',node='Door_front',label='Front doors')
+transom=port_matrix(front) @ Matrix.Translation((0,-THICKNESS,front['height']))
+register_static(CONFIG,'Entrance_transom',transom,collections['Doors'])
+
+# Cover the raised wallpaper. Recess the two rear panels 2 cm and let
+# their pivots clear the deep rails without moving the panels into the plants.
+trimmed={'wall_depth':THICKNESS+.019,'leaf_depth':THICKNESS-.02,'hinge_offset':.085}
+doorway(CONFIG,geo,openings['rear_left'],hinge='right',**trimmed,
+        door_id='kitchen_door',node='Door_kitchen',label='Kitchen door')
+doorway(CONFIG,geo,openings['rear_right'],hinge='left',**trimmed,
+        door_id='cellar_door',node='Door_cellar',label='Cellar door',asset='Standard_plain_leaf')
+# Like the narrow living-room door, mount both gallery casings on the wall
+# face. This keeps the open panels tight to the jambs for a clear centerline.
+for key in ('landing_left','landing_right'):
+ doorway(CONFIG,geo,openings[key],THICKNESS,hinge='left',surface=True)
+
+# Continue the black finish to the front of the 17 cm frame. The security
+# panel has up to 30.5 cm of relief on each side of its center plane.
+security=port_matrix(center_port)
+line_doorway(geo,center_port,.172,profile='security')
+register_static(CONFIG,'Security_frame',security,collections['Landing'])
+panel_depth=.31
+# The kit places the panel center 20 cm inside the frame. Lift it clear
+# of the gallery floor and let the wheel on the reverse clear the threshold.
+panel=security @ Matrix.Translation((0,.20-panel_depth,.004))
+hinge=security @ Vector((-center_port['width']/2,-panel_depth,0))
+register_hinged(CONFIG,'Security_leaf',panel,hinge,-math.pi/2,collections['Landing'],
+                port='landing_center',node='Door_security',label='Security corridor door')
 
 geo.active='Cameras'
 camera('05_Landing',(.18,6.75,Z+1.62),(.20,BACK,Z+1.55),lens=20)
@@ -231,25 +171,11 @@ camera('07_Combined',(-.2,-12,7.0),(0,5.6,3.0),lens=35)
 scene['room_id']='010+011';scene['version']=Path(CONFIG['source']).stem;scene['limitations']='Exploration only. The browser connects the seven doorways through portals.'
 scene.camera=bpy.data.objects['05_Landing'];scene.render.resolution_x=1280;scene.render.resolution_y=800
 # Named connection markers are reviewable in Blender and excluded from the GLB.
-ports=bpy.data.collections.new('Connection_ports');scene.collection.children.link(ports)
+ports=collections['Connection_ports']
 for port in CONFIG['ports']:
  marker=bpy.data.objects.new('PORT_'+port['id'],None);ports.objects.link(marker)
  marker.location=port['position'];marker.empty_display_type='ARROWS';marker.empty_display_size=.4
  marker['outward']=port['outward'];marker['width']=port['width'];marker['state']=port['state']
-# Keep the landing's two standard leaves in the library, owned by this hall.
-bpy.context.view_layer.update();upper_leaves=[]
-for prefix,pid in [('Landing_left_door','landing_left'),('Landing_right_door','landing_right')]:
- leaf=bpy.data.objects[prefix+'_leaf'];pose=leaf.matrix_world@Matrix.Diagonal(Vector((-1.015,1,2.62,1)))
- hinge=leaf.matrix_world@Vector((-.525,0,-1.36));upper_leaves.append((pid,pose,hinge))
- for o in list(bpy.data.objects):
-  if o.name.startswith(tuple(prefix+s for s in ['_leaf','_raised_panel','_knob'])):bpy.data.objects.remove(o,do_unlink=True)
-from blender_shared.door_assets import register
-register(CONFIG,[('Rear_left', 1.3, 2.83), ('Rear_right', 1.3, 2.83), ('Front_double', 1.85, 3.18), ('Right_side', 1.05, 2.75), ('Landing_left_door', 1.05, 2.72), ('Landing_right_door', 1.05, 2.72)],leaf_assets={'Rear_right':'Standard_plain_leaf'})
-from blender_shared.door_assets import register_static
-register_static(CONFIG,[('Security_frame',Matrix.Translation((center_x,BACK,Z)),collections['Landing']),('Entrance_transom',Matrix.Translation((-6.4+(.22 if next(p for p in CONFIG['ports'] if p['id']=='entrance')['state']=='open' else 0),2.35,3.18))@Matrix.Rotation(math.pi/2,4,'Z'),collections['Doors'])])
-from blender_shared.door_assets import register_hinged
-for pid,pose,hinge in upper_leaves:register_hinged(CONFIG,'Standard_leaf',pose,hinge,-math.pi/2,collections['Doors'],port=pid,node='Door_'+pid,label=pid.replace('_',' ').capitalize(),instance_id=pid+'_leaf')
-register_hinged(CONFIG,'Security_leaf',Matrix.Translation((center_x,BACK,Z)),(center_x-center_port['width']/2,BACK-.2,Z),-math.pi/2,collections['Landing'],port='landing_center',node='Door_security',label='Security corridor door')
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/CONFIG['source']))
 # Write navigation dimensions for review; the browser uses the same values.
 (manifest_path(CONFIG).parent/'layout.json').write_text(json.dumps({'rooms':['010','011'],'landing_height':Z,'gallery_front':EDGE,'gallery_back':BACK,'stair_end':TOP,'opening_left':opening_left,'opening_right':opening_right,'stair_end_left':[left.x,left.y],'stair_end_right':[right.x,right.y],'gallery_front_boundary':boundary},indent=2)+'\n')

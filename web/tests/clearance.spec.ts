@@ -234,9 +234,8 @@ test('the guided crawl clears the blue grating trim in both directions',async()=
  const v=createHouseRuntime('front_exterior'),crawls=createCrawls(v),link=v.house.crawls![0];
  const exterior=v.rooms.find(r=>r.id===link.a.room)!;
  const root=await loadRoom(data.definitions.front_exterior.asset);
- const grate=data.definitions.front_exterior.geometry.grating;
- const edgeX=grate.x-grate.width/2-.02;
  const door=v.doors.items.find(d=>d.def.port===link.a.port)!;
+ const edgeX=door.port.position[0]-door.port.width/2-.02;
  door.amount=door.target=1;
  for(const end of [link.a,link.b]){
   const placement=v.rooms.find(r=>r.id===end.room)!,p=toWorld(end.landing,placement);

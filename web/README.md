@@ -82,7 +82,7 @@ The default start is now the exterior approach. `?room=front_exterior`, `?room=h
 
 Aim at the nearby front double doors or hall/living-room door and press **E**, click while in mouse look, or tap the door / contextual button. Doors start closed, swing smoothly, and pause before hitting the walker. Unconnected doors stay closed. Reset position preserves door state; reloading the page resets it.
 
-The hall and kitchen keep named hinge nodes for the shared moving leaves. Static room shading remains baked, and the browser adds no real-time shadows or GI. See `lib/house/doors.ts` and `lib/house/door-view.ts` for the reusable behavior.
+The loader creates the named hinges for the shared moving leaves from each room manifest. Static room shading remains baked, and the browser adds no real-time shadows or GI. See `lib/house/doors.ts` and `lib/house/door-view.ts` for the reusable behavior.
 
 
 Use `/?room=kitchen` to start in the furnished kitchen. From the hall, use the door left of the staircase. Open the far door to enter the dining room.
@@ -90,9 +90,9 @@ Use `/?room=kitchen` to start in the furnished kitchen. From the hall, use the d
 
 ## Shared door assets
 
-The 34 room models share `/models/shared/standard_doors_v1.glb` and `/models/shared/ladder_v1.glb`. The door kit provides reusable leaves and frames, including special designs. A leaf can be mirrored for handle side.
+The 34 room models share `/models/shared/standard_doors_v1.glb` and `/models/shared/ladder_v1.glb`. The door kit provides reusable leaves and frames, including special designs. The owner selects the hinge side and the builder mirrors the handle with the leaf. The two jambs and head extend through both walls in the room models, with matching wood, metal or black finishes.
 
-Moving leaves share geometry/materials, while static frames and leaves use per-room instanced batches. Unloading a room keeps the kit cached and retains interactive door state. A room waits for its door assets before allowing entry. See [door authoring and lifecycle](../shared/doors/README.md).
+Moving leaves reuse the kit geometry and materials. The loader batches static frames and ladder parts per room. Only rooms that use a kit request it. Unloading a room keeps the kit cached and retains interactive door state. A room waits for its door assets before allowing entry. See [door authoring and lifecycle](../shared/doors/README.md).
 
 
 Use `/?room=dining_room` to start in room 037. The pantry door at the far end opens into room 036.
@@ -105,14 +105,15 @@ The [garage and forecourt](../rooms/garage/README.md) connect through the far po
 
 The [library and landing-floor rooms](../docs/first_floor.md) are furnished. All interactive doors start closed. The upper storey connects through the windowed hall and upper corridor. The library spiral staircase remains deferred.
 
-Focused first-floor verification:
+### First-floor verification
 
 ```bash
 npm run typecheck
-npx playwright test tests/first-floor.spec.ts tests/doors.spec.ts tests/shared-assets.spec.ts
-WALKTHROUGH_URL=http://127.0.0.1:5174 npx playwright test tests/downloads.spec.ts
+npx playwright test tests/first-floor.spec.ts tests/doors.spec.ts tests/door-frames.spec.ts tests/door-knobs.spec.ts tests/shared-assets.spec.ts
+npx playwright test tests/portal-rendering.spec.ts
+WALKTHROUGH_URL=http://127.0.0.1:5174 npx playwright test tests/downloads.spec.ts tests/door-knobs-browser.spec.ts
 ```
 
-These checks exercise navigation, actual GLB geometry, door reuse and HTTP downloads. They do not claim interactive-browser or physical-mobile performance validation. `scripts/preview_first_floor.py` renders the assembled doors and room connections from the current baked Blender scenes.
+The geometry checks exercise navigation, clearances and door reuse. The portal fixture starts its own Vite server and checks the rendered doorway joins. The last command needs a running local build for HTTP downloads and keyboard interaction from the hall, kitchen and dining room. These browser checks cover desktop Chromium. `scripts/preview_first_floor.py` renders the assembled doors and room connections from the current baked Blender scenes.
 
 The five [ladder portals](../docs/ladders.md) connect lower rooms to upper hatches. Approach and face the ladder, then press E or tap the climb action. The pool has a separate ladder that works when the basin is drained.

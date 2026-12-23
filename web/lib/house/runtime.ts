@@ -31,7 +31,7 @@ export function createHouseRuntime(previewId?:string|null,source:HouseData=data)
  const poolNavigation=createPoolNavigation(()=>poolState.drained);
  const obstacles=new Map(rooms.map(room=>{
   const g=definitions[room.definition].geometry;
-  return [room.id,[...(g?.doorObstacles??[]),...(g?.walkObstacles??[])]];
+  return [room.id,g?.walkObstacles??[]];
  }));
  const doors=createDoors(rooms,definitions,(room,port,p)=>{
   if(graph.spaceOf(room.id)===activeSpace)return p;

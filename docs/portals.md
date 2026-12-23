@@ -18,6 +18,8 @@ At the windowed hall, the descending stair slope continues through the inset to 
 
 `moveWalker()` also returns `yawDelta`, `heightDelta` and `crossed` for camera continuity. `activate()` is for explicit placement/reset/test setup and camera-plane switches during ladder climbing, not automatic bounds-based room detection. Tests that position a walker directly must also select its room.
 
+A full-height doorway has one frame lining per wall section. Both returns have the same finish and baked color. They cap the wall edges and extend 12 mm past the common plane. The renderer keeps this overlap plus 2 mm of clipping tolerance so filtered pixels see the same finish when looking up from the threshold. The floor stays clear. Open stairs, outdoor paths, hatches and crawl openings retain their own edges. See [door authoring](../shared/doors/README.md).
+
 One persistent door state remains owned by its original room. Opposite-side leaf proxies share the original geometry/materials and copy its animated transform. They are visual instances, not extra doors or independent states. Ray targeting and collision transform into the owning room, so doors work from either side and stop swinging before the walker. Walls still occlude interaction.
 
 Horizontal hatch ports use three-component vertical normals and a rectangular width/depth aperture. [Ladder motion](ladders.md) crosses them continuously, using the same camera mapping, clipping and graph residency as doorway portals.
@@ -38,9 +40,10 @@ The renderer uses existing unlit, baked materials, sRGB output and no tone mappi
 
 ## Validation
 
+- `tests/door-frames.spec.ts` casts rays into both sides of each exported doorway to check the jambs and head. It walks both directions through every full-height door and checks that paired leaves meet when closed and clear one another throughout the swing.
 - `tests/clearance.spec.ts` checks both directions through the security stairs and the pool and garage seam at 1 cm intervals. It also checks the hall lintel against the exported mesh and the guided crawl against the grating trim.
 - `tests/portals.spec.ts`: translated/rotated/elevated connections, reverse movement, unloaded/closed gates, overlap isolation, continuous outdoors, camera mapping and clipping.
-- `tests/portal-rendering.spec.ts`: an isolated Vite fixture loads actual GLBs and compares pixels before/after relocating the kitchen, checks three-deep views and render-target release, and verifies multisample coverage on fine diagonal geometry with a single-sample fallback comparison. Fixture pages are not part of the production build.
+- `tests/portal-rendering.spec.ts` renders exported GLBs in an isolated Vite page. It looks up at all seven hall doors from both rooms, 52 cm and 5 cm from the threshold. It checks each row across the join for visible bands, including the raised wallpaper at the security lintel. It also checks the image after moving the kitchen, three-deep views, render-target release and multisample coverage on fine diagonal lines. The test page stays outside the production build.
 - Existing movement, shared-door and room tests select their space explicitly when placing a walker at test coordinates. `tests/relative-hosting.spec.ts` checks the portal-enabled static build at three URL depths.
 
 Browser tests use software-rendered Chrome. Their render counts and touch checks do not establish performance on physical mobile hardware. Rebuild affected rooms before testing changes to their meshes or generated collision bounds.

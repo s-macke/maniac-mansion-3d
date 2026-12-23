@@ -73,8 +73,6 @@
     "entries": [
       {
         "port": "entry_door",
-        "wall": "right",
-        "owner": false,
         "frame": false
       }
     ]

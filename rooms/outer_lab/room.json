@@ -98,19 +98,14 @@
     "entries": [
       {
         "port": "dungeon_door",
-        "wall": "back",
-        "owner": false,
         "frame": false,
-        "leaf": false,
-        "asset": "Dungeon_leaf",
-        "label": "Dungeon door"
+        "lining": "metal"
       },
       {
         "port": "main_lab_door",
-        "wall": "right",
-        "owner": true,
+        "hinge": "left",
         "frame": false,
-        "leaf": false,
+        "lining": "metal",
         "asset": "Metal_leaf",
         "label": "Main lab door"
       }

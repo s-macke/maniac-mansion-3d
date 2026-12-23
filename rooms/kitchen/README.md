@@ -22,7 +22,7 @@ The original EGA colors and soft baked vertex lighting work without browser GI. 
 
 Superseded design iterations were removed. Keep the active files named in `room.json`; see [architecture](../../docs/architecture.md) for the workflow.
 
-The room builder uses `scripts/blender_shared/shell.py` for scene setup, rectangular walls/floor/ceiling, side doorways, reference markers and the existing right-end door hinge convention. Colors, cameras and door ownership remain explicit in `build.py`; `interior.py` builds the furnishings. Dimensions, ports and furniture collision footprints remain in `room.json`. The clear front aisle preserves the hall-to-dining route.
+The [shared door builder](../../shared/doors/README.md) adds a casing at both ends of the kitchen and a hinged panel on the dining side. The room uses `scripts/blender_shared/shell.py` for the walls, floor, ceiling and reference markers. `build.py` specifies the colors and cameras. `interior.py` builds the furnishings. Dimensions, ports and furniture collision footprints remain in `room.json`. The clear front aisle preserves the hall-to-dining route.
 
 ## Source and generated files
 
@@ -30,7 +30,7 @@ This folder contains the builder, furnishing recipe, authored `room.json` and do
 
 ## Furnishing validation and download
 
-The furnished GLB is 592,188 bytes after optimization and 169,791 bytes with gzip. The [download test](../../web/tests/downloads.spec.ts) allows up to 200,000 bytes with gzip. The unlit vertex-color bake keeps soft shading in the browser without runtime lights. Color-run geometry preserves the original painting and stain pixels without an extra texture download.
+The furnished GLB is 594,280 bytes after optimization and 170,422 bytes with gzip. The [download test](../../web/tests/downloads.spec.ts) allows up to 200,000 bytes with gzip. The unlit vertex-color bake keeps soft shading in the browser without runtime lights. Color-run geometry preserves the original painting and stain pixels without an extra texture download.
 
 The static build, typecheck, catalog check and 15 focused collision, connection and actual-GLB checks pass, including the retained kitchen facade clearance.
 Desktop Chrome also renders all three furnished rooms without page errors and walks a clear aisle in each; the resulting screenshots were inspected. No physical-mobile validation was run.

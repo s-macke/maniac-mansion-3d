@@ -135,27 +135,23 @@
     "entries": [
       {
         "port": "landing_door",
-        "wall": "front",
-        "frame": false,
-        "owner": false
+        "lining": "security",
+        "frame": false
       },
       {
         "port": "medical_door",
-        "wall": "back",
         "frame": true,
-        "owner": true
+        "hinge": "left"
       },
       {
         "port": "arcade_door",
-        "wall": "back",
         "frame": true,
-        "owner": true
+        "hinge": "left"
       },
       {
         "port": "higher_floor",
-        "wall": "back",
-        "frame": false,
-        "owner": false
+        "lining": null,
+        "frame": false
       }
     ],
     "frontOffset": 0.22

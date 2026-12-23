@@ -15,7 +15,6 @@ export type RoomDefinition={id:string;label:string;backgrounds:string[];asset:st
  [key:string]:unknown;
  sharedAssets?:SharedAssetInstance[];
  doors?:DoorDefinition[];
- doorObstacles?:Obstacle[];
  walkObstacles?:(Obstacle & {id:string})[];
  ladders?:{id:string;position:number[];yaw:number;height:number}[];
  descendingStairs?:DescendingStairs;

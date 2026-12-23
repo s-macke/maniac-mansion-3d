@@ -1,11 +1,13 @@
 """Reproducible EGA porch and exterior; original PNGs are read-only references."""
-import bpy,math,json,sys,random
+import bpy,math,sys,random
 from pathlib import Path
 from mathutils import Vector,Matrix
 ROOT=Path(__file__).resolve().parents[2];OUT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'scripts'))
-from room_config import load_config,save_generated,manifest_path
+from room_config import load_config,save_generated
 from blender_shared.geometry import Geometry,linear
+from blender_shared.door_assets import register_hinged
+from blender_shared.door_lining import line_doorway
 from blender_shared.collision import collect_obstacles
 config=load_config(OUT/'room.json',prepare=True)
 bpy.ops.wm.read_factory_settings(use_empty=True);scene=bpy.context.scene
@@ -22,12 +24,14 @@ for name in config['bake']['collections']+['Cameras','Connection_ports']:
 geo=Geometry(collections,mats);box,mesh,beam,cyl,sphere,camera=[getattr(geo,n) for n in ['box','mesh','beam','cyl','sphere','camera']]
 # Facade stays on the exterior half of the entrance plane; hall owns the doors.
 geo.active='Architecture'
-box('Facade',((8+.925)/2,-.11,3.65),(8-.925,.22,7.3),'gray')
-# Independent exterior space owns a complete facade, including behind upstairs rooms.
-box('Facade',((-8-.925)/2,-.11,3.65),(8-.925,.22,7.3),'gray')
-box('Door_header',(0,-.11,5.24),(1.85,.22,4.12),'gray')
+ports={p['id']:p for p in config['ports']}
+front=ports['front_door']
+center=front['position'][0];half=front['width']/2;top=front['height']
+sides=[(-8,center-half),(center+half,8)]
+for a,b in sides:box('Facade',((a+b)/2,-.11,3.65),(b-a,.22,7.3),'gray')
+box('Door_header',(center,-.11,(top+7.3)/2),(front['width'],.22,7.3-top),'gray')
 for z in [i*.24 for i in range(31)]:
- for a,b in ([(-8,-.925),(.925,8)] if z<3.25 else [(-8,8)]):box('Siding_joint',((a+b)/2,-.235,z),(b-a,.012,.028),'darkgray')
+ for a,b in (sides if z<top+.07 else [(-8,8)]):box('Siding_joint',((a+b)/2,-.235,z),(b-a,.012,.028),'darkgray')
 for x,z0,z1 in [(-8,0,7.3),(8,0,7.3)]:box('Corner_board',(x,-.25,(z0+z1)/2),(.15,.13,z1-z0),'brown')
 # Narrow black windows with the original red/yellow sash and cyan reflection.
 def window(x,z,w=.90,h=1.9):
@@ -43,25 +47,30 @@ def window(x,z,w=.90,h=1.9):
 for x in [-6.7,-4.9,-3.1,3.1,4.9,6.7]:window(x,1.85)
 for x in [-6.3,-3.7,0,3.7,6.3]:window(x,5.5,1.05,1.65)
 # Two-sided entrance frame; the actual open double leaves belong to the hall.
-for x in [-1.04,1.04]:box('Entrance_post',(x,-.27,1.63),(.16,.24,3.26),'brown')
-box('Entrance_lintel',(0,-.27,3.25),(2.24,.24,.15),'brown')
+for side in [-1,1]:
+ box('Entrance_post',(center+side*(half+.115),-.27,(top+.08)/2),(.16,.24,top+.08),'brown')
+box('Entrance_lintel',(center,-.27,top+.07),(front['width']+.39,.24,.15),'brown')
+line_doorway(geo,front,.392)
 # Porch, red foundation brickwork, turned columns and a gap for the stair.
 geo.active='Porch'
-grate=config['geometry']['grating'];gx,gy,gz=grate['x'],grate['y'],grate['z'];gw,gh=grate['width'],grate['height']
-gl,gr=gx-gw/2,gx+gw/2;gb,gt=gz-gh/2,gz+gh/2
+grate=ports['under_porch_grating']
+gx,gy,gb=grate['position'];gw,gh=grate['width'],grate['height']
+gl,gr=gx-gw/2,gx+gw/2;gz,gt=gb+gh/2,gb+gh
 # Brickwork ends at the deck underside: their front faces must not overlap.
 # A genuine recess in the brickwork, with its closed metal grille in front.
 for lo,hi in [(-8.25,gl),(gr,8.25)]:box('Porch_foundation',((lo+hi)/2,-1.1,-.66),(hi-lo,2.2,1.08),'red')
 for lo,hi in [(-1.2,gb),(gt,-.12)]:box('Grating_brick_header_sill',(gx,-1.1,(lo+hi)/2),(gw,2.2,hi-lo),'red')
 # The portal supplies the view through the recess.
-for x in [gl,gr]:
- box('Grating_reveal',(x,gy+.15,gz),(.05,.3,gh),'darkgray')
+# Recess each return behind the metal surround so the square outer bars
+# clear it throughout the swing. Only 5 mm projects into the opening.
+for x,side in [(gl,-1),(gr,1)]:
+ box('Grating_reveal',(x+side*.02,gy+.15,gz),(.05,.3,gh),'darkgray')
  box('Grating_metal_frame',(x,gy-.035,gz),(.07,.07,gh+.07),'gray')
  box('Grating_blue_edge',(x-.02,gy-.075,gz),(.018,.018,gh),'blue')
 for z in [gb,gt]:box('Grating_metal_frame',(gx,gy-.035,z),(gw+.07,.07,.07),'gray')
-from blender_shared.door_assets import register_hinged,KIT
-config['geometry']['doors']=[];config['geometry']['sharedAssets']=[];config['sharedAssetLibrary']=KIT
-register_hinged(config,'Grating_leaf',Matrix.Translation((gx,gy+.035,gz))@Matrix.Diagonal(Vector((gw-.08,1,gh-.08,1))),(gl+.04,gy+.035,gb),math.pi/2,collections['Porch'],port='under_porch_grating',node='Door_grating',label='Metal grating')
+panel=Matrix.Translation((gx,gy+.035,gz)) @ Matrix.Diagonal((gw-.08,1,gh-.08,1))
+register_hinged(config,'Grating_leaf',panel,(gl+.04,gy+.035,gb),math.pi/2,collections['Porch'],
+                port=grate['id'],node='Door_grating',label='Metal grating')
 for x in [gl+.025,gr-.025]:
  for z in [gb+.025,gt-.025]:box('Grating_frame_bolt',(x,gy-.08,z),(.035,.02,.035),'white')
 box('Porch_deck',(0,-1.1,-.06),(16.6,2.2,.12),'gray')

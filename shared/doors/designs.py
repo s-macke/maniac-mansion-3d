@@ -1,6 +1,41 @@
 """Distinctive door designs in natural metre dimensions, local X width / Z height."""
 import bpy,math
+from blender_shared.door_assets import leaf_size
 from blender_shared.geometry import linear
+
+
+def wooden_door(geo, width, height):
+    """Build the reusable template once, in metres before X/Z normalization."""
+    frame = []
+    for j, (extra, color) in enumerate([(.21, 'black'), (.13, 'yellow'), (.06, 'red')]):
+        w = width + extra
+        y = -.1 - j * .021
+        for side in (-1, 1):
+            x = side * (w / 2 - .019)
+            frame.append(geo.box('Jamb', (x, y, height/2), (.038, .025, height+.1), color))
+        frame.append(geo.box('Lintel', (0, y, height+.045-j*.027), (w, .025, .035), color))
+
+    # The long edges meet at the center of the thickness. The bevel keeps
+    # the corners of two mirrored leaves apart as soon as the doors open.
+    span, leaf_height = leaf_size(width, height)
+    w, d, h = span / 2, .065, leaf_height / 2
+    section = [(-w, 0), (-w+.008, -d), (w-.008, -d), (w, 0), (w-.008, d), (-w+.008, d)]
+    verts = [(x, y, z) for z in (-h, h) for x, y in section]
+    faces = [tuple(reversed(range(6))), tuple(range(6, 12))]
+    faces += [(i, (i+1)%6, (i+1)%6+6, i+6) for i in range(6)]
+    panels = [geo.mesh('Leaf', verts, faces, 'brown')]
+    knobs = []
+    for side in (-1, 1):
+        for z, size in [(.18 * height, .47 * height), (-.28 * height, .29 * height)]:
+            for delta, inset, color in [(0, 0, 'black'), (.012, .035, 'yellow'),
+                                        (.024, .075, 'red'), (.036, .12, 'brown')]:
+                panels.append(geo.box('Raised_panel', (0, side*(.075+delta), z),
+                                      (span-.18-inset, .02, size-inset), color))
+        x = -.34 * span
+        knobs.append(geo.box('Knob_ink', (x, side*.14, -.01*height), (.11, .09, .11), 'black'))
+        knobs.append(geo.box('Knob', (x-.013, side*.20, 0), (.06, .035, .06), 'gray'))
+    return panels, knobs, frame
+
 
 def mechanical_depth(design,u,v,rgb):
  """Authored component profiles in source-image coordinates, depth in metres.

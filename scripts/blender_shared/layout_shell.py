@@ -1,10 +1,9 @@
 """Layout-only rectangular rooms with named wall ports and shared door assets."""
-import bpy,json,math
+import bpy
 from pathlib import Path
-from mathutils import Matrix,Vector
-from .shell import setup,reference
+from .shell import setup,reference,port_wall
 from room_config import load_config,save_generated
-from .door_assets import register_static,register_hinged,KIT
+from .door_assets import doorway
 from .collision import collect_obstacles
 PALETTE={'black':(0,0,0),'red':(168,0,0),'brown':(168,84,0),'yellow':(252,252,84),'blue':(0,0,168),'lightblue':(84,84,252),'green':(0,168,0),'cyan':(0,168,168),'aqua':(84,252,252),'purple':(168,0,168),'pink':(252,84,252),'lightred':(252,84,84),'lime':(84,252,84),'gray':(168,168,168),'white':(252,252,252),'darkgray':(84,84,84)}
 
@@ -61,8 +60,11 @@ def build(path, furnish=None):
     if direction in ['left','right']:loc=((1 if direction=='right' else -1)*(W-T-.018),mid,.13);size=(.036,b-a,.26)
     else:loc=(mid,D-T-.018 if direction=='back' else T+.018+offset,.13);size=(b-a,.036,.26)
     box('Skirting',loc,size,style['trim'])
+ entries=[(ports[e['port']],e) for e in style['entries']]
  for direction in ['left','right','front','back']:
-  wall(direction,0 if direction in ['left','right'] else -W,D if direction in ['left','right'] else W,0,H,[ports[e['port']] for e in style['entries'] if e['wall']==direction],style.get('frontOffset',0) if direction=='front' else 0)
+  start,end=(0,D) if direction in ['left','right'] else (-W,W)
+  openings=[p for p,_ in entries if port_wall(p)==direction]
+  wall(direction,start,end,0,H,openings,style.get('frontOffset',0) if direction=='front' else 0)
  if stair:
   x0,x1,y0,y1,rise,n=[stair[k] for k in ['x0','x1','y0','y1','rise','segments']]
   for i in range(n):
@@ -84,16 +86,13 @@ def build(path, furnish=None):
   for dx in [-w/2,0,w/2]:box('Window_mullion',(x+dx,y-.12,z),(.04,.05,h),'gray')
   for dz in [-h/2,-h/6,h/6,h/2]:box('Window_crossbar',(x,y-.12,z+dz),(w,.05,.035),'gray')
   box('Window_sill',(x,y-.08,z-h/2-.10),(w+.22,.24,.12),'brown')['walk_obstacle']=True
- c['geometry']['doors']=[];c['geometry']['sharedAssets']=[];c['sharedAssetLibrary']=KIT
- for e in style['entries']:
-  p=ports[e['port']];rot={'back':0,'front':math.pi,'left':math.pi/2,'right':-math.pi/2}[e['wall']];base=Matrix.Translation(Vector(p['position']))@Matrix.Rotation(rot,4,'Z');w=p['width'];h=p['height'];key=p['id']
-  if e.get('frame'):register_static(c,[('Standard_frame',base@Matrix.Diagonal(Vector((w,1,h,1))),cols['Doors'],key+'_frame')])
-  closed=base@Matrix.Translation(Vector((0,-.18,h/2)))@Matrix.Diagonal(Vector((-(w-.035),1,h-.10,1)))
-  if e.get('owner'):
-   # Offset the pivot into the room when adjacent trim needs clearance at full swing.
-   hinge=base@Vector((-w/2,-.18-e.get('hingeOffset',0),0))
-   register_hinged(c,e.get('asset','Standard_leaf'),closed,hinge,-math.pi/2,cols['Doors'],port=key,node='Door_'+key,label=e.get('label',key.replace('_',' ').capitalize()),instance_id=key+'_leaf')
-  elif e.get('leaf'):register_static(c,[(e.get('asset','Standard_leaf'),closed,cols['Doors'],key+'_leaf')])
+ for port,e in entries:
+  if port.get('kind')=='crawl':continue
+  front=port_wall(port)=='front'
+  depth=T+(style.get('frontOffset',0) if front else 0)
+  doorway(c,geo,port,depth,hinge=e.get('hinge'),frame=e.get('frame',False),cutaway=front,
+          asset=e.get('asset','Standard_leaf'),label=e.get('label'),hinge_offset=e.get('hingeOffset'),
+          lining=e.get('lining','wood'))
  from .ladder_assets import register as register_ladders
  register_ladders(c,cols['Architecture'])
  for level,holes in [(0,g.get('floorHoles',[])),(H,g.get('ceilingHoles',[]))]:

@@ -19,23 +19,24 @@ export function createDoorView(scene:THREE.Scene,doors:Doors,placement?:(door:Do
  function detach(roomId:string){for(const door of doors.items.filter(d=>d.room.id===roomId))nodes.delete(door.key);}
  function sync(){for(const door of doors.items)nodes.get(door.key)?.forEach((node,i)=>{node.rotation.y=leafAngle(door.def.leaves[i],door.amount);});}
  function target(camera:THREE.Camera,point=new THREE.Vector2()){
-  const current=doors.items.filter(d=>nodes.has(d.key)&&(!placement||placement(d)));
+  const current=[];
+  for(const door of doors.items){
+   if(!nodes.has(door.key))continue;
+   const room=placement?placement(door):door.room;
+   if(!room)continue;
+   const [x,y,z]=door.port.position,p=toWorld({x,y,height:z+1.45},room);
+   current.push({door,center:new THREE.Vector3(p.x,p.height,-p.y)});
+  }
+  if(!current.some(({center})=>camera.position.distanceTo(center)<4))return null;
   const objects=scene.children.filter(o=>o.visible&&!o.userData.portalSurface);
   camera.updateMatrixWorld(true);
-  if(!current.some(d=>{
-   if(!nodes.has(d.key))return false;
-   const p=toWorld({x:d.port.position[0],y:d.port.position[1],height:d.port.position[2]+1.45},placement?.(d)??d.room);
-   return camera.position.distanceTo(new THREE.Vector3(p.x,p.height,-p.y))<4;
-  }))return null;
   scene.updateMatrixWorld(true);ray.far=2.8;ray.setFromCamera(point,camera);
   const hit=ray.intersectObjects(objects,true)[0];
   if(hit?.object.userData.doorKey&&nodes.has(hit.object.userData.doorKey))return doors.items.find(d=>d.key===hit.object.userData.doorKey)??null;
   // Also aim through the opening: a fully open leaf is edge-on from the doorway.
   const origin=ray.ray.origin.clone(),direction=ray.ray.direction.clone();
-  const candidates=current.map(door=>{
-   const mid=door.port.position;
-   const p=toWorld({x:mid[0],y:mid[1],height:mid[2]+1.45},placement?.(door)??door.room);
-   const center=new THREE.Vector3(p.x,p.height,-p.y),delta=center.clone().sub(origin),distance=delta.length();
+  const candidates=current.map(({door,center})=>{
+   const delta=center.clone().sub(origin),distance=delta.length();
    return {door,center,distance,dot:delta.normalize().dot(direction)};
   }).filter(c=>c.distance<2.8&&c.dot>.82).sort((a,b)=>b.dot-a.dot);
   for(const c of candidates){

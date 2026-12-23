@@ -116,19 +116,14 @@
     "entries": [
       {
         "port": "outer_lab_door",
-        "wall": "left",
-        "owner": false,
         "frame": false,
-        "leaf": false,
-        "asset": "Metal_leaf",
-        "label": "Outer lab door"
+        "lining": "metal"
       },
       {
         "port": "meteor_door",
-        "wall": "right",
-        "owner": true,
+        "hinge": "left",
         "frame": false,
-        "leaf": false,
+        "lining": "metal",
         "asset": "Lab_leaf",
         "label": "Meteor door"
       }

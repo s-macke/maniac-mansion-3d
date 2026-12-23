@@ -4,7 +4,7 @@ Room 037 has red and gold wall panelling, lower vertical slats, the original pix
 
 ## Package and placement
 
-- `build.py` / `room.json`: independent room builder and furnishing recipe and dimensions, ports, shared-door placements and bake settings.
+- `build.py` and `room.json` define the room, furnishings, door openings and bake settings.
 - `generated/blender/dining_room/dining_room_source_v1.blend`: editable furnished scene with packed original reference.
 - `generated/blender/dining_room/dining_room_v1.blend`: baked-light preview scene, including shared doors.
 - `generated/models/rooms/dining_room_v1.glb`: room-only GLB; doors use the common kit.
@@ -29,7 +29,7 @@ npm run build
 
 Furniture collision leaves clear aisles along both sides of the table and around the end chairs. The direct room start is beside the kitchen doorway. Door ownership, initial closed state, independent space and facade clearance remain unchanged.
 
-The room builder uses `scripts/blender_shared/shell.py` for scene setup, rectangular walls/floor/ceiling, side doorways, reference markers and the existing right-end door hinge convention. Colors, cameras and door ownership remain explicit in `build.py`; `interior.py` builds furniture and panelling. Dimensions, ports and collision footprints remain in `room.json`.
+The [shared door builder](../../shared/doors/README.md) fits a casing at each end of the dining room. Only the pantry opening gets a moving panel here. The room uses `scripts/blender_shared/shell.py` for the walls, floor, ceiling and reference markers. `build.py` specifies the colors and cameras. `interior.py` builds furniture and panelling. Dimensions, ports and collision footprints remain in `room.json`.
 
 ## Source and generated files
 
@@ -37,7 +37,7 @@ This folder contains the builder, furnishing recipe, authored `room.json` and do
 
 ## Furnishing validation and download
 
-The furnished GLB measures 1,367,812 bytes after optimization and 352,485 bytes with gzip. Baked vertex colors provide soft shading without runtime lights. Color-run geometry preserves the painting and stain pixels without an extra texture download.
+The furnished GLB measures 1,369,900 bytes after optimization and 353,022 bytes with gzip. Baked vertex colors provide soft shading without runtime lights. Color-run geometry preserves the painting and stain pixels without an extra texture download.
 
 The static build, typecheck, catalog check and 15 focused collision, connection and actual-GLB checks pass, including the retained kitchen facade clearance.
 Desktop Chrome also renders all three furnished rooms without page errors and walks a clear aisle in each; the resulting screenshots were inspected. No physical-mobile validation was run.

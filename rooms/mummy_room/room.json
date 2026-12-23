@@ -95,14 +95,11 @@
     "entries": [
       {
         "port": "corridor_door",
-        "wall": "left",
-        "owner": false,
         "frame": false
       },
       {
         "port": "bathroom_door",
-        "wall": "right",
-        "owner": true,
+        "hinge": "left",
         "frame": true
       }
     ]

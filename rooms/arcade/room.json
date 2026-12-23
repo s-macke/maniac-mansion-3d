@@ -73,9 +73,7 @@
     "entries": [
       {
         "port": "corridor_door",
-        "wall": "front",
-        "frame": true,
-        "owner": false
+        "frame": true
       }
     ]
   },

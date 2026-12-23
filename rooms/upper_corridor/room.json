@@ -159,38 +159,31 @@
     "entries": [
       {
         "port": "stair_door",
-        "wall": "left",
-        "owner": false,
         "frame": false
       },
       {
         "port": "green_bedroom_door",
-        "wall": "back",
-        "owner": true,
+        "hinge": "left",
         "frame": true
       },
       {
         "port": "heart_bedroom_door",
-        "wall": "back",
-        "owner": true,
+        "hinge": "left",
         "frame": true
       },
       {
         "port": "radio_bedroom_door",
-        "wall": "back",
-        "owner": true,
+        "hinge": "left",
         "frame": true
       },
       {
         "port": "mummy_room_door",
-        "wall": "back",
-        "owner": true,
+        "hinge": "left",
         "frame": true
       },
       {
         "port": "typewriter_door",
-        "wall": "right",
-        "owner": true,
+        "hinge": "left",
         "frame": true
       }
     ],

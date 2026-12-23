@@ -68,8 +68,6 @@
     "entries": [
       {
         "port": "grating",
-        "wall": "left",
-        "owner": false,
         "frame": false
       }
     ],

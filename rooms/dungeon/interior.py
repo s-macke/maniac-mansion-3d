@@ -3,7 +3,6 @@ from pathlib import Path
 import random,math,bpy
 from mathutils import Matrix,Vector
 from blender_shared.furnishings import source_patch,curved_line
-from blender_shared.lab_furniture import disc
 from blender_shared.bedroom_furniture import finish
 ROOT=Path(__file__).resolve().parents[2]
 def furnish(g,c):
@@ -18,17 +17,27 @@ def furnish(g,c):
    for col in range(28):
     x=-6.18+col*.46+(row%2)*.23+rng.uniform(-.025,.025);z=.14+row*.255+rng.uniform(-.012,.012)
     if x>6.18 or (not front and any(abs(x-p['position'][0])<p['width']/2+.16 and z<p['height']+.04 for p in c['ports'])):continue
-    w=rng.uniform(.43,.50);h=rng.uniform(.25,.29);pts=[(-w*.47,-h*.33),(-w*.5,h*.13),(-w*.22,h*.50),(w*.32,h*.46),(w*.52,-h*.06),(w*.27,-h*.48)]
+    w=rng.uniform(.43,.50);h=rng.uniform(.25,.29)
+    # Keep every stone and its outline. Fit the outermost points to the
+    # aperture where a full stone would protrude through the metal jamb.
+    if not front:
+     for port in c['ports']:
+      dx=x-port['position'][0];gap=abs(dx)-port['width']/2
+      if z<port['height']:w=min(w,gap/(.5 if dx>0 else .52))
+      elif gap<w*.52:h=min(h,(z-port['height'])/.48)
+    pts=[(-w*.47,-h*.33),(-w*.5,h*.13),(-w*.22,h*.50),(w*.32,h*.46),(w*.52,-h*.06),(w*.27,-h*.48)]
     g.mesh('Front_inferred_stone_edge' if front else 'Stone_red_edge',[(x+u,wall_y,z+v) for u,v in pts],[tuple(range(6))],'red')
     g.mesh('Front_inferred_stone_face' if front else 'Stone_brown_face',[(x+u*.81,wall_y+toward*.012,z+v*.81) for u,v in pts],[tuple(range(6))],'brown')
- # Source blue metal surrounds, rather than bare gray door apertures.
+ # The blue metal surround and lighter edging sit just above the masonry.
+ # Recess the trim so the wide reinforced panel clears it at full swing.
+ face=c['geometry']['depth']-c['geometry']['wallThickness']-.022
  for port in c['ports']:
   x=port['position'][0];w=port['width'];h=port['height']
   for dx in [-w/2-.055,w/2+.055]:
-   b('Dungeon_door_jamb',(x+dx,4.86,h/2),(.11,.14,h),'blue')
-   b('Dungeon_jamb_edge',(x+dx-.025,4.783,h/2),(.023,.012,h),'lightblue')
-  b('Dungeon_door_lintel',(x,4.86,h+.045),(w+.22,.14,.09),'blue')
-  b('Dungeon_lintel_edge',(x,4.783,h+.063),(w+.20,.014,.018),'lightblue')
+   b('Dungeon_door_jamb',(x+dx,face+.011,h/2),(.11,.022,h),'blue')
+   b('Dungeon_jamb_edge',(x+dx-.025,face-.007,h/2),(.023,.012,h),'lightblue')
+  b('Dungeon_door_lintel',(x,face+.011,h+.045),(w+.22,.022,.09),'blue')
+  b('Dungeon_lintel_edge',(x,face-.007,h+.063),(w+.20,.014,.018),'lightblue')
  # Right blue plate: pale corner facet and small visible bolt heads.
  g.mesh('Right_wall_light_facet',[(6.211,.20,3.10),(6.211,4.89,3.10),(6.211,4.89,1.45)],[(0,1,2)],'lightblue')
  g.beam('Right_wall_diagonal_seam',(6.204,.20,3.10),(6.204,4.89,1.45),.018,'blue')

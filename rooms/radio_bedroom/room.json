@@ -112,8 +112,6 @@
     "entries": [
       {
         "port": "corridor_door",
-        "wall": "right",
-        "owner": false,
         "frame": false
       }
     ],

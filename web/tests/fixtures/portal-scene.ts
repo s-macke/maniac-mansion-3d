@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import data from '../../lib/house/generated.json' with {type:'json'};
 import {createHouseRuntime} from '../../lib/house/runtime';
 import {createHouseAssets} from '../../lib/house/assets';
+import {EYE_HEIGHT} from '../../lib/house/navigation';
 import {createPortalRenderer,portalCamera} from '../../lib/house/portal-renderer';
 import type {HouseData} from '../../lib/house/types';
 
@@ -20,7 +21,8 @@ async function build(shifted:boolean){
  function tick(){assets!.update(view.START);assets!.render(renderer,camera);frame=requestAnimationFrame(tick);}
  tick();
  const start=performance.now();
- while(!['hall','kitchen','dining_room','pantry'].every(id=>assets!.loadedRooms.includes(id))){
+ const required=['hall','dining_room','pantry',...view.graph.outgoing('hall').map(e=>e.to.room.id)];
+ while(!required.every(id=>assets!.loadedRooms.includes(id))){
   if(errors.length)throw new Error(errors.join('\n'));
   if(performance.now()-start>30000)throw new Error('Portal chain did not load: '+assets!.loadedRooms.join(','));
   await new Promise(resolve=>setTimeout(resolve,50));
@@ -28,6 +30,42 @@ async function build(shifted:boolean){
  await new Promise(resolve=>setTimeout(resolve,300));ready=true;
 }
 function pixels(){const gl=renderer.getContext(),buffer=new Uint8Array(640*360*4);assets!.render(renderer,camera);gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,buffer);return buffer;}
+// A ray can hit the correct finish while the portal texture still picks up
+// wallpaper at its edge. Check a strip spanning the join on both sides.
+function hallDoorHeads(){
+ cancelAnimationFrame(frame);
+ const gl=renderer.getContext(),width=128,height=12,strip=new Uint8Array(width*height*4);
+ const results=[];
+ for(const edge of view.graph.portals){
+  if(edge.from.room.id!=='hall'&&edge.to.room.id!=='hall')continue;
+  const {room,point:p,normal:n,port}=edge.from;
+  view.activate(room.id);
+  const security=view.portalDoor(edge)!.def.port==='landing_center';
+  const finish=security?[0,0,0]:[120,58,0]; // Black or shaded EGA brown.
+  const head=new THREE.Vector3(p.x,p.height+port.height!,-p.y);
+  for(const distance of [.52,.05]){
+   camera.position.set(p.x-distance*n.x,p.height+EYE_HEIGHT,-p.y+distance*n.y);
+   // At the threshold the join is above the center of the screen, even
+   // looking up as far as the walkthrough allows.
+   camera.lookAt(head.x,Math.min(head.y,camera.position.y+distance*Math.tan(1.35)),head.z);
+   camera.updateMatrixWorld(true);
+   const row=Math.round((1+head.clone().project(camera).y)*gl.drawingBufferHeight/2);
+   assets!.render(renderer,camera);
+   gl.readPixels((gl.drawingBufferWidth-width)/2,row-height/2,width,height,gl.RGBA,gl.UNSIGNED_BYTE,strip);
+   let worstRow=0;
+   for(let y=0;y<height;y++){
+    let different=0;
+    for(let x=0;x<width;x++){
+     const i=4*(y*width+x);
+     if(finish.some((channel,c)=>Math.abs(strip[i+c]-channel)>10))different++;
+    }
+    worstRow=Math.max(worstRow,different);
+   }
+   results.push({door:room.id+' / '+port.id+' at '+distance+' m',worstRow});
+  }
+ }
+ return results;
+}
 // Subpixel diagonal geometry exposes missing coverage inside the portal image,
 // independently of the canvas's own antialiasing and the room artwork.
 function antialiasProbe(){
@@ -51,8 +89,14 @@ function antialiasProbe(){
  try{return {maxSamples:max,without:measure(0),with:measure(max)};}
  finally{renderer.capabilities.maxSamples=max;geometry.dispose();material.dispose();}
 }
-const api={build,pixels,antialiasProbe,get ready(){return ready;},get stats(){return assets?.portalStats;},get memory(){return renderer.info.memory;},
+const api={build,pixels,hallDoorHeads,antialiasProbe,get ready(){return ready;},get stats(){return assets!.portalStats;},get memory(){return renderer.info.memory;},
  near(){camera.position.set(-3.72,1.62,-6.49);camera.lookAt(-3.72,1.62,-8);const data=pixels();let lit=0;for(let i=0;i<data.length;i+=4)if(data[i]+data[i+1]+data[i+2]>10)lit++;return lit/(640*360);},
  close(){for(const door of view.doors.items)door.amount=door.target=0;assets!.doorView.sync();assets!.render(renderer,camera);return assets!.portalStats;},
  dispose(){cancelAnimationFrame(frame);assets?.dispose();renderer.dispose();}};
-(window as unknown as {portalFixture:typeof api}).portalFixture=api;
+declare global {
+ interface Window {
+  portalFixture:typeof api;
+  portalBaseline:Uint8Array;
+ }
+}
+window.portalFixture=api;

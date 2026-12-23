@@ -1,8 +1,9 @@
 """Build the reusable EGA door kit: unit-width/unit-height leaf and frame."""
-import bpy,sys,json
+import bpy,sys
 from pathlib import Path
 from mathutils import Vector
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'scripts'))
+from blender_shared.door_assets import leaf_size
 from blender_shared.geometry import Geometry,linear
 from finalize_baked_glb import finalize
 for path in ['generated/models/doors','generated/blender/shared/doors','generated/previews/shared']:(ROOT/path).mkdir(parents=True,exist_ok=True)
@@ -11,17 +12,11 @@ scene=bpy.context.scene;col=bpy.data.collections.new('Door_kit');scene.collectio
 mats={}
 for name,rgb in {'black':(0,0,0),'brown':(168,84,0),'yellow':(252,252,84),'red':(168,0,0),'gray':(168,168,168),'blue':(0,0,168),'white':(252,252,252),'darkgray':(84,84,84),'lightred':(252,84,84)}.items():
  m=bpy.data.materials.new(name);m.diffuse_color=(*[linear(v) for v in rgb],1);mats[name]=m
-geo=Geometry({'Architecture':col},mats);geo.door('Template',0,1.3,2.83,(0,0))
-leaf=[o for o in col.objects if o.name.startswith(('Template_leaf','Template_raised_panel','Template_knob'))]
-for o in list(leaf):
- if o.name.startswith('Template_leaf'):continue
- back=o.copy();back.data=o.data.copy();col.objects.link(back);back.location.y=-.36-o.location.y;leaf.append(back)
-bpy.context.view_layer.update()
-frame=[o for o in col.objects if o not in leaf]
+geo=Geometry({'Architecture':col},mats)
 mat=bpy.data.materials.new('Shared_EGA_vertex_color');mat.use_nodes=True
 n=mat.node_tree.nodes;n.clear();attr=n.new('ShaderNodeVertexColor');attr.layer_name='Col';e=n.new('ShaderNodeEmission');out=n.new('ShaderNodeOutputMaterial');mat.node_tree.links.new(attr.outputs['Color'],e.inputs['Color']);mat.node_tree.links.new(e.outputs[0],out.inputs[0])
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from designs import pool_door,security_door,entrance_transom,concealed_panel,grating_leaf,artwork_leaf,dungeon_reinforced_leaf
+from designs import wooden_door,pool_door,security_door,entrance_transom,concealed_panel,grating_leaf,artwork_leaf,dungeon_reinforced_leaf
 def new_parts(builder,*args):
  # Keep construction order when merging polygons into the exported mesh.
  before=set(col.objects)
@@ -29,7 +24,10 @@ def new_parts(builder,*args):
  bpy.context.view_layer.update()
  return [obj for obj in col.objects if obj not in before]
 
-parts=[('Standard_leaf',leaf),('Standard_plain_leaf',[o for o in leaf if not o.name.startswith('Template_knob')]),('Standard_frame',frame)]
+template_width,template_height=1.30,2.83
+leaf_width,leaf_height=leaf_size(template_width,template_height)
+panels,knobs,frame=wooden_door(geo,template_width,template_height)
+parts=[('Standard_leaf',panels+knobs),('Standard_plain_leaf',panels),('Standard_frame',frame)]
 pool_parts=new_parts(pool_door)
 parts.extend([('Pool_leaf',[o for o in pool_parts if 'jamb' not in o.name]),('Pool_frame',[o for o in pool_parts if 'jamb' in o.name])])
 security_parts=new_parts(security_door,ROOT)
@@ -51,8 +49,8 @@ for name,objects in parts:
    start=len(vs)
    for i in poly.vertices:
     p=o.matrix_world@o.data.vertices[i].co
-    if name in ('Standard_leaf','Standard_plain_leaf'):p=Vector((p.x/1.265,p.y+.18,(p.z-1.415)/2.73))
-    elif name=='Standard_frame':p=Vector((p.x/1.3,p.y,p.z/2.83))
+    if name in ('Standard_leaf','Standard_plain_leaf'):p=Vector((p.x/leaf_width,p.y,p.z/leaf_height))
+    elif name=='Standard_frame':p=Vector((p.x/template_width,p.y,p.z/template_height))
     vs.append(p);cs.append(color)
    fs.append(tuple(range(start,len(vs))))
  me=bpy.data.meshes.new(name);me.from_pydata(vs,[],fs);me.materials.append(mat);me.update()
@@ -66,16 +64,21 @@ bpy.ops.export_scene.gltf(filepath=str(ROOT/'generated/models/doors/standard_doo
 finalize(ROOT/'generated/models/doors/standard_doors_v1.glb')
 # Arrange the editable scene for inspection after exporting local-space meshes.
 # Room builders append mesh data only, so these display transforms do not affect placement.
-bpy.data.objects['Standard_leaf'].location=(-4.4625,-.18,1.59);bpy.data.objects['Standard_leaf'].scale=(-.89,1,3.08)
-other=bpy.data.objects['Standard_leaf'].copy();col.objects.link(other);other.name='Preview_second_leaf';other.location.x=-3.5375;other.scale.x=.89
-bpy.data.objects['Standard_plain_leaf'].location=(-8,0,1.415);bpy.data.objects['Standard_plain_leaf'].scale=(1.265,1,2.73)
-bpy.data.objects['Standard_frame'].location.x=-4;bpy.data.objects['Standard_frame'].scale=(1.85,1,3.18)
-bpy.data.objects['Entrance_transom'].location=(-4,0,3.18)
-bpy.data.objects['Concealed_leaf'].location=(6,0,1.415);bpy.data.objects['Concealed_leaf'].scale=(1.3,1,2.83)
+pair_width,pair_height=1.85,3.18
+width,height=leaf_size(pair_width,pair_height,2)
+left=bpy.data.objects['Standard_leaf']
+left.location=(-4-width/2,-.18,pair_height/2);left.scale=(-width,1,height)
+other=left.copy();col.objects.link(other);other.name='Preview_second_leaf';other.location.x=-4+width/2;other.scale.x=width
+plain=bpy.data.objects['Standard_plain_leaf']
+plain.location=(-8,0,template_height/2);plain.scale=(leaf_width,1,leaf_height)
+frame=bpy.data.objects['Standard_frame']
+frame.location.x=-4;frame.scale=(pair_width,1,pair_height)
+bpy.data.objects['Entrance_transom'].location=(-4,0,pair_height)
+bpy.data.objects['Concealed_leaf'].location=(6,0,template_height/2);bpy.data.objects['Concealed_leaf'].scale=(template_width,1,template_height)
 bpy.data.objects['Security_leaf'].location.x=4;bpy.data.objects['Security_frame'].location.x=4
 bpy.data.objects['Grating_leaf'].location=(-6,0,1);bpy.data.objects['Grating_leaf'].scale=(1.25,1,.72)
 for i,name in enumerate(['Dungeon_leaf','Lab_leaf','Metal_leaf','Dungeon_reinforced_leaf']):
- bpy.data.objects[name].location=(8+i*2,0,1.415);bpy.data.objects[name].scale=(1.3,1,2.83)
+ bpy.data.objects[name].location=(8+i*2,0,template_height/2);bpy.data.objects[name].scale=(template_width,1,template_height)
 scene.world=bpy.data.worlds.new('Door_library_preview');scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.05,.05,.05,1)
 cam=bpy.data.objects.new('Library_preview',bpy.data.cameras.new('Library_preview'));scene.collection.objects.link(cam)
 cam.location=(3,-18,4);cam.rotation_euler=(Vector((3,0,1.5))-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.type='ORTHO';cam.data.ortho_scale=24;scene.camera=cam

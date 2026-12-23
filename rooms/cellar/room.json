@@ -103,16 +103,13 @@
     "entries": [
       {
         "port": "higher_floor",
-        "wall": "back",
-        "owner": false,
         "frame": false
       },
       {
         "port": "dungeon_door",
-        "wall": "left",
-        "owner": true,
+        "hinge": "left",
         "frame": false,
-        "leaf": false,
+        "lining": "metal",
         "asset": "Dungeon_leaf",
         "label": "Dungeon door"
       }
