@@ -24,8 +24,7 @@ def furnish(geo,root):
     for cx,start in [(6.3,-math.pi/2),(-6.3,math.pi/2)]:
         for i in range(17):
             a=start+i*math.pi/16;outline.append((cx+.78*math.cos(a),2.8+.78*math.sin(a),1.035))
-    top=geo.mesh('Turquoise_tablecloth_top',outline,[tuple(range(len(outline)))],'aqua')
-    top['bake_sample_faces']=[0]
+    geo.mesh('Turquoise_tablecloth_top',outline,[tuple(range(len(outline)))],'aqua')
     n=len(outline);vs=outline+[(x,y,.69) for x,y,z in outline]
     geo.mesh('Turquoise_tablecloth_drop',vs,[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],'cyan')
     for side in [-1,1]:

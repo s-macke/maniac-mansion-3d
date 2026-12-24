@@ -24,7 +24,8 @@ def furnish(geo,c):
    if any(abs(x-w['x'])<w['width']/2+.16 and abs(z-w['z'])<w['height']/2+.16 for w in windows):continue
    quad(x,z,.016,.09);quad(x,z,.09,.016)
    for dx,dz in [(-.052,-.052),(-.052,.052),(.052,-.052),(.052,.052)]:quad(x+dx,z+dz,.018,.018)
- geo.mesh('Cyan_wallpaper_motifs',vs,fs,'aqua')
+ # The offset keeps the painted pattern visible. It has no physical relief.
+ geo.mesh('Cyan_wallpaper_motifs',vs,fs,'aqua')['bake_no_shadow']=True
  # Replace the shell's coarse bars with the reference's dense leaded grid.
  for o in list(bpy.data.objects):
   if o.name.startswith(('Window_mullion','Window_crossbar')):bpy.data.objects.remove(o,do_unlink=True)

@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
+import {meanSurfaceRed} from './shared-fixture';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 test('attic window opens onto distant sky while walls stay complete and bulb light is baked',async()=>{
@@ -19,19 +20,7 @@ test('attic window opens onto distant sky while walls stay complete and bulb lig
  for(const x of [-4.08,0,4.08])for(const z of [.06,1.5,3.08]){
   const wall=hit(x,3.8,z,new THREE.Vector3(0,0,-1));expect(wall).toBeTruthy();expect(wall.distance).toBeLessThan(.6);
  }
- const near:number[]=[],far:number[]=[];
- root.traverse(o=>{
-  if(!(o instanceof THREE.Mesh))return;
-  const pos=o.geometry.attributes.position,col=o.geometry.attributes.color;
-  for(let i=0;i<pos.count;i++){
-   const p=new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
-   if(Math.abs(p.y)>.002)continue;
-   const y=-p.z;
-   if(Math.hypot(p.x,y-2.96)<.65)near.push(col.getX(i));
-   if(p.x< -3&&p.x> -4&&y>.4&&y<1.4)far.push(col.getX(i));
-  }
- });
- expect(near.length).toBeGreaterThan(5);expect(far.length).toBeGreaterThan(5);
- const mean=(v:number[])=>v.reduce((a,b)=>a+b,0)/v.length;
- expect(mean(near)).toBeGreaterThan(mean(far)*1.15);
+ const near=meanSurfaceRed(root,0,2.96,0,.19);
+ const far=meanSurfaceRed(root,-3.5,.9,0,.19);
+ expect(near).toBeGreaterThan(far*1.15);
 });

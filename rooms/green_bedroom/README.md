@@ -10,7 +10,7 @@ The patterned cover extends 3 mm beyond the exposed end of the mattress to avoid
 
 Rebuild with `./docker-build.sh room green_bedroom`. Generated Blender scenes, GLBs and previews live under `generated/`. Review at `http://127.0.0.1:5174/?room=green_bedroom`. See [upper-floor layout](../../docs/upper_floor.md) for door ownership and provisional dimensions.
 
-The optimized room model is 590,944 bytes (154,496 bytes with gzip).
+The optimized room model is 571,840 bytes (152,236 bytes with gzip).
 
 
 The outside windows use `scripts/blender_shared/windows.py`: real openings in

@@ -204,19 +204,47 @@ Cellar furnishings use per-room `interior.py` callbacks and the small shared `bl
 
 ### Baked lighting
 
-The baker samples quads at the room's `bake.cell` spacing. Other faces use
-their corners by default. For a large planar triangle or polygon, set
-`obj['bake_sample_faces'] = [0]` in the builder, listing the zero-based face
-indices to sample. The baker checks the edges and interior at the same spacing.
-It preserves the outline and adds vertices where interpolation misses a sample
-by more than four levels in an 8-bit sRGB channel. The sofa back, tablecloth,
-dungeon wall facet, front garage gable and safe attic planks use this option.
+Every room uses adaptive vertex lighting by default. Keep the room's
+`bake.cell` setting in metres. The baker uses it to set the base spacing
+and vertex budget for each face. Builders need no lists of face indices.
+
+On a planar parallelogram the baker checks the center of each cell as well
+as its corners. This catches light between dark edges, for example on a
+stair tread. It also checks edge midpoints near changes in lighting.
+Other planar outlines, including triangles and concave faces, get samples
+along the edges and inside the outline.
+
+The baker keeps the original corners and fits triangles to the sampled
+colors. It compares linear RGB interpolation with the measured light after
+converting both to 8-bit sRGB. It adds the worst missed point in each
+triangle until the fit is within four levels per channel or the face
+reaches its budget. The grid budget is the original grid's vertex count.
+On a strip one cell wide, a shadow may cross the full width. If the
+budget runs out, the baker also tries fitting the edges alone and uses
+that mesh only if it matches all the original probes within tolerance.
+Other outlines can use up to their edge and interior sample count.
+Extra probes cost bake time only.
+
+Small faces keep their corners. Twisted quads retain their bilinear
+subdivision and nonplanar polygons keep their original outline. Unlit
+artwork and shared kits keep their own colors. Each room's
+`generated/reports/rooms/<room>/shading_report_*.json` records the number
+of adaptively sampled faces, lighting probes, available vertices and
+retained vertices before export. The browser continues to interpolate
+the baked colors with no additional runtime lighting.
 
 The hall and living room stripes use `bake_shadow_layer = 'wallpaper'`.
 Only the backing walls and headers set `bake_ignore_shadow_layer = 'wallpaper'`.
-This keeps the stripe pattern from casting extra bands across the backing
-while retaining shadows from fixtures and trim. The safe attic stains use
-`bake_no_shadow` so they receive light without casting any shadow.
+The front and pool facades follow the same rule with the `siding` layer.
+This keeps the fine lines from casting extra bands across the backing
+while retaining shadows from fixtures and trim. The safe attic stains
+and the flat wallpaper patterns in the windowed hall, security corridor
+and Green Tentacle’s room use `bake_no_shadow`. They receive light without
+casting shadows on the painted surface.
+The baker offsets shadow rays by 8 mm along the surface normal and 2 mm
+toward the light to avoid self-shadowing. The wire attic's overlapping
+boards set `bake_shadow_bias` to 0.0005 m along the normal so the rays
+can detect the next board just 3 mm away.
 Rebuild the room after changing these properties so the editable scene
 contains the new settings before baking.
 

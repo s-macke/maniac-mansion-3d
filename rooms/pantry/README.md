@@ -24,7 +24,7 @@ This folder contains the builder, furnishing recipe, authored `room.json` and do
 
 ## Furnishing validation and download
 
-The furnished optimized GLB is 294,480 bytes (82,891 bytes with gzip). The existing vertex-color bake supplies soft shading without runtime global illumination.
+The furnished optimized GLB is 234,080 bytes (65,353 bytes with gzip). The existing vertex-color bake supplies soft shading without runtime global illumination.
 
 Static build, typecheck, catalog validation and 15 focused navigation/GLB checks pass, including furniture collision, clear door thresholds, the pool approach and the garage hatch landing.
 Three desktop Chrome checks pass: garage circulation to the hatch, pantry interior movement, and the meteor-chamber/garage ladder round trip. Browser screenshots were inspected, including the simplified title without background numbers. No physical-mobile validation was performed.

@@ -10,7 +10,7 @@ Dimensions and independent-space placement are provisional. Rebuild with `./dock
 
 `interior.py` supplies the optional shared-shell furnishing callback; `room.json` owns the bench and cabinet footprints. The entrance and central work aisle remain unobstructed. Shading is baked into vertex colors, with no runtime lights or GI; the dark appearance follows the source.
 
-The optimized room model is 161,748 bytes (46,721 bytes with gzip). It uses the existing unlit vertex-color material and shared doors.
+The optimized room model is 135,164 bytes (42,531 bytes with gzip). It uses the existing unlit vertex-color material and shared doors.
 
 Validation: static build, typecheck and catalog checks pass, with 17 focused navigation/model checks and four desktop Chrome checks across this level, the photo-door round trip and the upper stair route. No physical-mobile test was run.
 

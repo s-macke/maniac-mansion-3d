@@ -51,7 +51,11 @@ def furnish(g,c):
  for i,(x,z,w,angle) in enumerate([(2.18,2.80,1.44,-.24),(2.17,2.55,1.75,.27),(2.29,2.29,1.86,-.05),(2.18,2.03,1.66,.32),(2.13,1.71,1.80,-.19),(2.30,1.43,1.36,-.28)]):
   profile=[(-w/2,-.10),(-w/2+.035,.08),(-w/2+.12,.12),(w/2-.08,.105),(w/2,.07),(w/2-.02,-.08),(w/2-.16,-.105)]
   n=len(profile);vs=[(xx,yy,zz) for yy in [-.0325,.0325] for xx,zz in profile]
-  o=g.mesh('Window_board',vs,[tuple(range(n)),tuple(reversed(range(n,2*n)))]+[(j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n)],'yellow');o.location=(x,4.784-i*.003,z);o.rotation_euler.y=angle
+  # The front cap faces the room (-Y), the back cap faces the window.
+  caps=[tuple(reversed(range(n))),tuple(range(n,2*n))]
+  o=g.mesh('Window_board',vs,caps+[(j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n)],'yellow');o.location=(x,4.784-i*.003,z);o.rotation_euler.y=angle
+  # Keep the ray origin behind the next board, only 3 mm closer to the room.
+  o['bake_shadow_bias']=.0005
   o['walk_obstacle']=True
   for dx in [-w*.40,w*.40]:
    b('Board_nail',(x+dx*math.cos(angle),4.747-i*.003,z-dx*math.sin(angle)),(.024,.006,.032),'red')

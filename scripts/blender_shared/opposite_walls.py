@@ -209,7 +209,11 @@ def apply(g, c):
                     x=center+rng.uniform(-span,span);top=H-rng.uniform(.01,.09)
                     rect('Damp_streak',x,x+rng.uniform(.012,.025),top-rng.uniform(.035,.27),top,rng.choice(['green','lime']),.019)
     for (name,color,offset),(vs,fs) in batches.items():
-        if fs:g.mesh('Front_inferred_'+name,vs,fs,color)
+        if not fs:continue
+        obj=g.mesh('Front_inferred_'+name,vs,fs,color)
+        # Match the flat printed patterns on the opposite walls.
+        if room in ('security_hall','windowed_hall') and name.startswith('Wallpaper'):
+            obj['bake_no_shadow']=True
 
     for obj in set(bpy.data.objects) - before:
         obj['opposite_wall_finish'] = True

@@ -20,7 +20,8 @@ def furnish(geo,c):
    for color,w,h,y in [('blue',.043,.045,5.368),('gray',.012,.013,5.367)]:
     vs,fs=patterns[color];n=len(vs)
     vs.extend([(x-w/2,y,z-h/2),(x+w/2,y,z-h/2),(x+w/2,y,z+h/2),(x-w/2,y,z+h/2)]);fs.append((n,n+1,n+2,n+3))
- for color,(vs,fs) in patterns.items():geo.mesh('Wallpaper_'+color,vs,fs,color)
+ for color,(vs,fs) in patterns.items():
+  geo.mesh('Wallpaper_'+color,vs,fs,color)['bake_no_shadow']=True
  for xa,xb in [(-6.35,-3.8),(-2.2,2.4),(4.0,5.1)]:
   for z,col in [(.21,'red'),(.30,'yellow')]:b('Corridor_rail',((xa+xb)/2,5.29,z),(xb-xa,.09,.07),col)
  # The high rail clears both door frames and must remain continuous.

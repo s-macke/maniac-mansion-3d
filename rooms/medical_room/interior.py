@@ -34,6 +34,8 @@ def furnish(geo,c):
  for side in [-1,1]:
   xx=-.10+side*.976
   pts=[(xx,2.49,.96),(xx,3.29,.96),(xx,3.29,.52),(xx,3.23,.44),(xx,3.12,.43),(xx,3.06,.52),(xx,2.76,.59),(xx,2.58,.49),(xx,2.49,.53)]
+  # Both short ends face out so their lighting samples clear the tabletop.
+  if side>0:pts.reverse()
   geo.mesh('Exam_table_draped_sheet',pts,[tuple(range(len(pts)))],'white')
   geo.beam('Sheet_fold',(xx+side*.003,2.58,.88),(xx+side*.003,2.59,.54),.018,'gray')
  b('Exam_lower_shelf',(-.1,2.89,.38),(1.65,.65,.08),'cyan')

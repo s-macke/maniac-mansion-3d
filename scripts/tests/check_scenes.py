@@ -1,6 +1,8 @@
 """Read-only Blender checks for editable and baked geometry after a full build."""
+import json
 import math
 import sys
+from collections import Counter
 from pathlib import Path
 
 import bpy
@@ -9,6 +11,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from blender_shared.polygon_lighting import sample_polygon
+from room_config import manifest_path
 from rooms import ROOT, catalog
 
 
@@ -18,6 +21,7 @@ def check_polygon_lighting():
     peak = Vector((.5, 0, .5))
     for outline, area in [
         ([(0, 0), (2, 0), (0, 2)], 2),
+        ([(0, 0), (2, 0), (1.5, 2), (0, 2)], 3.5),
         ([(0, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2)], 3),
     ]:
         corners = [Vector((x, 0, z)) for x, z in outline]
@@ -42,6 +46,73 @@ def check_polygon_lighting():
                     raise ValueError('Unnecessary vertices in a uniformly lit polygon')
 
 
+def check_grid_lighting():
+    # One row of cells like a stair tread. The entire original grid is dark,
+    # including the corners of the cell containing the highlight.
+    points = [Vector((x, y, 0)) for x, y in [(0, 0), (2, 0), (2, .5), (0, .5)]]
+    normal = Vector((0, 0, 1))
+    center = Vector((.75, .25, 0))
+    edge = Vector((.75, .5, 0))
+    for mode in ('flat', 'gradient', 'highlight', 'stripes'):
+        probes, stats = {}, Counter()
+
+        def light(p):
+            key = tuple(p)
+            if key in probes:
+                raise ValueError('Duplicate lighting probe')
+            if mode == 'gradient':
+                probes[key] = (.1 + .2 * p.x, .1, .1, 1.)
+            else:
+                lit = (mode == 'highlight' and p in (center, edge)
+                       or mode == 'stripes' and round(p.x * 4) % 2)
+                probes[key] = (.1, .8 if lit else .1, .1, 1.)
+            return probes[key]
+
+        vertices, area = set(), 0
+        for face, colors in sample_polygon(points, normal, .5, light, stats):
+            vertices.update(map(tuple, face))
+            if colors != [probes[tuple(p)] for p in face]:
+                raise ValueError('Adaptive grid changed sampled colors')
+            for b, c in zip(face[1:], face[2:]):
+                signed = (b - face[0]).cross(c - face[0]).dot(normal) / 2
+                if signed <= 0:
+                    raise ValueError('Adaptive grid changed winding')
+                area += signed
+        if not math.isclose(area, 1.) or not set(map(tuple, points)) <= vertices:
+            raise ValueError('Adaptive grid changed coverage')
+        if not (len(vertices) == stats['retained_vertices'] <= stats['vertex_limit'] == 10):
+            raise ValueError('Adaptive grid exceeded its original vertex budget')
+        if stats['probes'] != len(probes) or tuple(center) not in probes:
+            raise ValueError('Missing cell center or incorrect probe count')
+        if mode in ('flat', 'gradient') and len(vertices) != 4:
+            raise ValueError('Subdivided a directly interpolable surface')
+        if mode == 'flat' and tuple(edge) in probes:
+            raise ValueError('Unnecessary extra probes in flat light')
+        if mode == 'highlight' and not {tuple(center), tuple(edge)} <= vertices:
+            raise ValueError('Missed lighting between grid corners')
+        if mode == 'stripes' and len(vertices) != stats['vertex_limit']:
+            raise ValueError('Stopped refinement before resolving alternating stripes')
+
+    # The two ladder rails shade opposite ends of a narrow hatch frame.
+    # Spending a vertex in the middle can smear one shadow across the opening.
+    for axis, (w, h) in enumerate([(2.5, .5), (.5, 2.5)]):
+        strip = [Vector((x, y, 0)) for x, y in [(0, 0), (w, 0), (w, h), (0, h)]]
+
+        def rails(p):
+            return (.1 if .9 < abs(p[axis] - 1.25) < 1.1 else .8, .1, .1, 1.)
+
+        patches = sample_polygon(strip, normal, .5, rails)
+        vertices = {(round(p[axis], 5), p[1 - axis]) for face, _ in patches for p in face}
+        if vertices != {(x, y) for x in (0, .25, .5, 2, 2.25, 2.5) for y in (0, .5)}:
+            raise ValueError('Hatch shadows spread across the frame')
+
+    # A warped quad must retain its bilinear profile even in flat light.
+    points[2].z = .25
+    faces = list(sample_polygon(points, normal, .6, lambda p: (.2, .2, .2, 1.)))
+    if len(faces) != 4 or not any(Vector((1, .5, .125)) in face for face, _ in faces):
+        raise ValueError('Flattened a nonplanar surface')
+
+
 def check_meshes(path):
     bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False)
     bpy.context.view_layer.update()
@@ -51,6 +122,18 @@ def check_meshes(path):
             raise ValueError(f'{path.name} / {mesh.name} contains unused vertices')
         if not all(face.area > 0 for face in mesh.polygons):
             raise ValueError(f'{path.name} / {mesh.name} contains a zero-area face')
+
+
+def check_bake_report(room):
+    suffix = room['bake'].get('previewSuffix', 'v1')
+    path = manifest_path(room).with_name(f'shading_report_{suffix}.json')
+    report = json.loads(path.read_text())
+    stats = report['adaptive_sampling']
+    if report['cell_size_m'] != room['bake']['cell']:
+        raise ValueError(f'{path} uses stale lighting settings')
+    if not (0 < stats['faces'] <= report['faces']
+            and 3 * stats['faces'] <= stats['retained_vertices'] <= stats['vertex_limit'] <= stats['probes']):
+        raise ValueError(f'{path} has invalid adaptive lighting counts')
 
 
 def polygons(objects):
@@ -129,9 +212,11 @@ def check_cutaway(room):
 
 def main():
     check_polygon_lighting()
+    check_grid_lighting()
     _, rooms = catalog()
     checked = 0
     for room in rooms.values():
+        check_bake_report(room)
         check_meshes(ROOT / room['baked'])
         if room['id'] in ('dungeon', 'attic_stairs'):
             check_cutaway(room)

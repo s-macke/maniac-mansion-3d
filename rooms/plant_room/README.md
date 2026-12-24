@@ -24,7 +24,7 @@ This folder contains source builders, authored `room.json` and documentation. Or
 
 Furniture leaves the entry, circulation routes and any stair approaches clear. The original EGA palette and existing soft vertex-baked shading require no runtime GI. Rebuild with the existing room command; all Blender scenes, model files and previews remain generated outputs.
 
-The furnished export measures 360,384 bytes after optimization and 112,312 bytes with gzip. That includes furniture and artwork details. The shared door kit is cached separately.
+The furnished export measures 311,296 bytes after optimization and 96,900 bytes with gzip. That includes furniture and artwork details. The shared door kit is cached separately.
 
 Validation: the floor-wide 16 focused navigation/model/portal checks and five desktop Chrome furnishing checks pass, alongside the catalog check, static build and typecheck. Browser screenshots and Blender previews were inspected; physical-mobile performance was not measured.
 

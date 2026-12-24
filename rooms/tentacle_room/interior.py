@@ -12,7 +12,8 @@ def furnish(g,c):
  vs=[];fs=[]
  for i in range(91):
   x=-4.07+i*.09;n=len(vs);vs.extend([(x,5.009,1.04),(x+.012,5.009,1.04),(x+.012,5.009,3.1),(x,5.009,3.1)]);fs.append((n,n+1,n+2,n+3))
- g.mesh('Music_wall_stripes',vs,fs,'lightblue')
+ # Flat paint receives light without casting stripes on the wall behind it.
+ g.mesh('Music_wall_stripes',vs,fs,'lightblue')['bake_no_shadow']=True
  b('Music_wainscot',(0,4.977,.54),(8.16,.08,1.00),'brown')
  for x in [-3.9+i*.39 for i in range(21)]:
   for dx in [-.16,.16]:b('Wainscot_stile',(x+dx,4.925,.55),(.026,.02,.80),'lightred')

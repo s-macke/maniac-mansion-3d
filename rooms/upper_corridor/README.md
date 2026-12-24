@@ -6,7 +6,7 @@ Furnished from [the original background](../../source/room%20038.png), preservin
 
 Rebuild with `./docker-build.sh room upper_corridor`. Generated Blender scenes, GLBs and previews live under `generated/`. Review at `http://127.0.0.1:5174/?room=upper_corridor`. See [upper-floor layout](../../docs/upper_floor.md) for door ownership and provisional dimensions.
 
-The optimized room model is 1,137,196 bytes (276,203 bytes with gzip). Door and ladder kits are shared separately.
+The optimized room model is 1,045,640 bytes (256,853 bytes with gzip). Door and ladder kits are shared separately.
 
 
 ## Artwork detail review — 2026-09-24

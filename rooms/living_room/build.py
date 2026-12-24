@@ -110,8 +110,7 @@ for x in [-1.03,0,1.03]:rounded('Seat_cushion',(x,4.15,.66),(1.02,1.00,.27),'pin
 # Arched upholstered back with a solid silhouette, rather than a flat billboard.
 outline=[(-1.64,.68),(-1.68,1.12),(-1.5,1.40),(-1.0,1.56),(-.5,1.63),(0,1.66),(.5,1.63),(1,1.56),(1.5,1.4),(1.68,1.12),(1.64,.68)]
 vs=[(x,y,z) for y in [4.65,4.96] for x,z in outline];n=len(outline)
-back=mesh('Sofa_arched_back',vs,[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],'pink')
-back['bake_sample_faces']=[0]  # Upholstery facing the seats.
+mesh('Sofa_arched_back',vs,[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],'pink')
 for x in [-1.64,1.64]:
  rounded('Sofa_rolled_arm',(x,4.24,.89),(.40,1.30,.56),'purple',.18)
  sphere('Arm_scroll',(x,3.60,.99),(.22,.13,.22),'pink')

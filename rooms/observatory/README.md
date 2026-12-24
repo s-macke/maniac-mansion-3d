@@ -33,7 +33,7 @@ The temporary den ladder faces the back wall beneath the visible ceiling opening
 
 See the [top-floor furnishing guide](../../docs/top_floor.md). The dome, slit, floor hatch and ladder transforms are unchanged. The telescope occupies part of the viewing sector, so the aperture test uses an offset sightline that clears the instrument and still exits through the real slit.
 
-The optimized model is 465,932 bytes (192,771 bytes with gzip). Ladder geometry is shared separately.
+The optimized model is 329,500 bytes (127,597 bytes with gzip). Ladder geometry is shared separately.
 
 
 ### Artwork detail review

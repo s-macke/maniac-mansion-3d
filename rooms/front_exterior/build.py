@@ -29,10 +29,15 @@ front=ports['front_door']
 center=front['position'][0];half=front['width']/2;top=front['height']
 wall_depth=.22
 sides=[(-8,center-half),(center+half,8)]
-for a,b in sides:box('Facade',((a+b)/2,-wall_depth/2,3.65),(b-a,wall_depth,7.3),'gray')
-box('Door_header',(center,-wall_depth/2,(top+7.3)/2),(front['width'],wall_depth,7.3-top),'gray')
+for a,b in sides:
+ wall=box('Facade',((a+b)/2,-wall_depth/2,3.65),(b-a,wall_depth,7.3),'gray')
+ wall['bake_ignore_shadow_layer']='siding'
+header=box('Door_header',(center,-wall_depth/2,(top+7.3)/2),(front['width'],wall_depth,7.3-top),'gray')
+header['bake_ignore_shadow_layer']='siding'
 for z in [i*.24 for i in range(31)]:
- for a,b in (sides if z<top+.07 else [(-8,8)]):box('Siding_joint',((a+b)/2,-.235,z),(b-a,.012,.028),'darkgray')
+ for a,b in (sides if z<top+.07 else [(-8,8)]):
+  joint=box('Siding_joint',((a+b)/2,-.235,z),(b-a,.012,.028),'darkgray')
+  joint['bake_shadow_layer']='siding'
 for x,z0,z1 in [(-8,0,7.3),(8,0,7.3)]:box('Corner_board',(x,-.25,(z0+z1)/2),(.15,.13,z1-z0),'brown')
 # Narrow black windows with the original red/yellow sash and cyan reflection.
 def window(x,z,w=.90,h=1.9):

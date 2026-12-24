@@ -31,11 +31,11 @@ The current furnished-room checks cover furniture collision and circulation, bot
 
 | Furnished package | Optimized GLB | Gzip download |
 |---|---:|---:|
-| Art studio (`plant_room`) | 360,384 B | 112,312 B |
-| Music room | 463,112 B | 132,188 B |
-| Security corridor | 1,815,696 B | 423,419 B |
-| Medical room | 371,756 B | 96,858 B |
-| Arcade | 478,484 B | 114,431 B |
+| Art studio (`plant_room`) | 311,296 B | 96,900 B |
+| Music room | 424,472 B | 131,917 B |
+| Security corridor | 1,753,724 B | 407,877 B |
+| Medical room | 336,192 B | 89,138 B |
+| Arcade | 446,896 B | 107,822 B |
 
 Each room build writes its furnished views to `generated/previews/rooms/<id>/`. [The first-floor preview script](../scripts/preview_first_floor.py) renders the landing and corridor separately from the living room and library. This keeps the exterior facade out of the art studio and the living room’s window scenery out of the music room. The paired open and closed views go to `generated/previews/assembly/`.
 

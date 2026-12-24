@@ -30,7 +30,7 @@ This folder contains the builder, furnishing recipe, authored `room.json` and do
 
 ## Furnishing validation and download
 
-The furnished GLB is 594,280 bytes after optimization and 170,422 bytes with gzip. The [download test](../../web/tests/downloads.spec.ts) allows up to 200,000 bytes with gzip. The unlit vertex-color bake keeps soft shading in the browser without runtime lights. Color-run geometry preserves the original painting and stain pixels without an extra texture download.
+The furnished GLB is 540,060 bytes after optimization and 162,604 bytes with gzip. The [download test](../../web/tests/downloads.spec.ts) allows up to 200,000 bytes with gzip. The unlit vertex-color bake keeps soft shading in the browser without runtime lights. Color-run geometry preserves the original painting and stain pixels without an extra texture download.
 
 The static build, typecheck, catalog check and 15 focused collision, connection and actual-GLB checks pass, including the retained kitchen facade clearance.
 Desktop Chrome also renders all three furnished rooms without page errors and walks a clear aisle in each; the resulting screenshots were inspected. No physical-mobile validation was run.

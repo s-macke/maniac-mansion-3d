@@ -28,8 +28,7 @@ def furnish(g,c):
    vertices=[(x0,y,bottom+.018),(x1-.018,y,bottom+.018),
              (x1,y,bottom+.07),(x1,y,top-.025),
              (x0+.012,y,top-.014),(x0,y,top-.065)]
-   plank=g.mesh('Attic_staggered_plank',vertices,[tuple(range(6))],'darkgray')
-   plank['bake_sample_faces']=[0]
+   g.mesh('Attic_staggered_plank',vertices,[tuple(range(6))],'darkgray')
    # Blue seam edges and paired dark nail holes visible in the original.
    b('Plank_lower_edge',((x0+x1)/2,y-.002,bottom+.012),(x1-x0,.006,.015),'blue')
    if right<258:

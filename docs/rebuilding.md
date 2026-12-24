@@ -20,6 +20,8 @@ Git also retains the small, selected README presentation assets in `docs/media/`
 
 Git tracks the authored inputs and ignores `generated/`, web build products, dependencies and caches. Files named `_source_*.blend` are generated editable scenes, not the authoritative recipe. Durable geometry changes belong in the builders. Hand-authored assets that cannot be regenerated must be kept outside `generated/` and included in both Git and the Docker context.
 
+Blender recalculates the [adaptive lighting mesh](architecture.md#baked-lighting) each time you bake a room. Changing a lamp or a shadow caster can change which vertices the baker retains. The baked `.blend` and the exported GLB store the resulting triangles and colors under `generated/`. The browser loads this fixed mesh. Rebuild the affected room after a lighting change, or all rooms after changing the shared baker.
+
 `room.json` stores authored dimensions, palette choices, navigation, ports, bake settings and output paths. The builder writes derived door pivots, mesh placements and collision bounds to `generated/reports/rooms/<room>/manifest.json`. The catalog merges this metadata with authored inputs for baking and browser synchronization. A missing manifest stops the build. Regenerate affected rooms after changing their builders, ladder dimensions or solid props. The catalog checks the hall’s generated stair edges, ladder transforms and bounds against the current authored inputs.
 
 ## Docker / Compose
@@ -50,7 +52,7 @@ Repeated syncs reuse each verified compact GLB and gzip sidecar when the source 
 
 ## Local verification
 
-The first two checks run without Blender. The last two use a complete set of generated assets. The Blender check tests lighting samples on triangles and concave faces, reads room scenes and shared kits, checks for unused vertices and empty faces, verifies the dungeon and ladder shaft cutaways and tests the full swing of every moving panel against fixed room geometry at quarter-degree intervals. This covers the linings, decorative casings, wall trim, furniture and the porch grating. It also checks the hall plants against the stairs.
+The first two checks run without Blender. The last two use a complete set of generated assets. The Blender check tests [adaptive lighting](architecture.md#baked-lighting) on flat, concave and twisted surfaces. It checks vertex budgets, smooth gradients and highlights between grid points. It also reads room scenes and shared kits, checks for unused vertices and empty faces, verifies the dungeon and ladder shaft cutaways and tests the full swing of every moving panel against fixed room geometry at quarter-degree intervals. This covers the linings, decorative casings, wall trim, furniture and the porch grating. It also checks the hall plants against the stairs.
 
 ```bash
 python3 -B -m unittest discover -s scripts/tests

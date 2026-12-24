@@ -7,13 +7,16 @@ def build(geo,port):
  cy=port['position'][1];dw=port['width'];dh=port['height']
  lo,hi=-4.,15.;height=7.3
  for a,b in [(lo,cy-dw/2),(cy+dw/2,hi)]:
-  box('Rear_house_wall',(-.12,(a+b)/2,height/2),(.24,b-a,height),'gray')
- box('Rear_house_header',(-.12,cy,(dh+height)/2),(.24,dw,height-dh),'gray')
+  wall=box('Rear_house_wall',(-.12,(a+b)/2,height/2),(.24,b-a,height),'gray')
+  wall['bake_ignore_shadow_layer']='siding'
+ header=box('Rear_house_header',(-.12,cy,(dh+height)/2),(.24,dw,height-dh),'gray')
+ header['bake_ignore_shadow_layer']='siding'
  # Side returns give depth; no interior block may obscure the pantry portal.
  for y in [lo,hi]:box('Rear_house_return',(-2.5,y,3.65),(5.,.20,7.3),'gray')
  for z in [i*.24 for i in range(31)]:
   for a,b in ([(lo,cy-dw/2),(cy+dw/2,hi)] if z<dh else [(lo,hi)]):
-   box('Rear_siding_joint',(.009,(a+b)/2,z),(.018,b-a,.026),'darkgray')
+   joint=box('Rear_siding_joint',(.009,(a+b)/2,z),(.018,b-a,.026),'darkgray')
+   joint['bake_shadow_layer']='siding'
  for y in [lo,hi]:box('Rear_corner_board',(.045,y,height/2),(.09,.16,height),'brown')
  # Low brick plinth, broken at the existing doorway: no step across its threshold.
  for a,b in [(lo,cy-dw/2),(cy+dw/2,hi)]:

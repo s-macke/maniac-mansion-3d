@@ -46,7 +46,7 @@ The baker samples the upholstered front of the arched sofa back at the room's
 10 cm spacing. The red walls ignore shadows cast by their own wallpaper strips
 while retaining shadows from the chandelier, curtains and trim.
 
-The optimized room is 2,090,624 bytes, or 670,203 bytes with gzip. The download test keeps the compressed model below 700,000 bytes.
+The optimized room is 1,258,416 bytes, or 391,557 bytes with gzip. The download test keeps the compressed model below 700,000 bytes.
 
 The inferred opposite wall continues this room’s architectural finish. See the
 [complete wall-finish audit](../../docs/opposite_walls.md) for the specific treatment

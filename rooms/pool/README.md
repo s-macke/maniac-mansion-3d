@@ -52,7 +52,7 @@ Nine focused asset/navigation checks pass, including the upper facade and a
 clear ray through the pantry opening. Chrome completed the pantry round trip,
 rear-facade review and drain → basin → refill sequence. The final facade
 without an interior blocking volume was rechecked in Chrome. The complete
-pool model is 1,514,780 bytes optimized (415,947 bytes gzip). No physical-mobile
+pool model is 1,414,292 bytes optimized (404,827 bytes gzip). No physical-mobile
 validation was performed.
 
 The previously open near edge now has the same pointed teal/yellow fence as
