@@ -26,7 +26,7 @@ A shared ladder now links the meteor chamber to a real floor hatch inside the ga
 
 ## Furnishing validation and download
 
-The furnished optimized GLB is 267,820 bytes (77,900 bytes with gzip). The existing vertex-color bake supplies soft shading without runtime global illumination.
+The furnished optimized GLB is 268,520 bytes (78,202 bytes with gzip). The front gable uses the room's 22 cm sample spacing to follow the shadow under the roof overhang.
 
 Static build, typecheck, catalog validation and 15 focused navigation/GLB checks pass, including furniture collision, clear door thresholds, the pool approach and the garage hatch landing.
 Three desktop Chrome checks pass: garage circulation to the hatch, pantry interior movement, and the meteor-chamber/garage ladder round trip. Browser screenshots were inspected, including the simplified title without background numbers. No physical-mobile validation was performed.

@@ -42,7 +42,11 @@ sits against the wallpaper. Candle flames stay bright and a soft local bake at
 the chandelier adds light to the room, with reduced general fill. All lighting
 remains static vertex color; no browser lights are required.
 
-The optimized room is 2,175,252 bytes, or 688,258 bytes with gzip. The download test keeps the compressed model below 700,000 bytes.
+The baker samples the upholstered front of the arched sofa back at the room's
+10 cm spacing. The red walls ignore shadows cast by their own wallpaper strips
+while retaining shadows from the chandelier, curtains and trim.
+
+The optimized room is 2,090,624 bytes, or 670,203 bytes with gzip. The download test keeps the compressed model below 700,000 bytes.
 
 The inferred opposite wall continues this room’s architectural finish. See the
 [complete wall-finish audit](../../docs/opposite_walls.md) for the specific treatment

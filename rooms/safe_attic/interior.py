@@ -28,7 +28,8 @@ def furnish(g,c):
    vertices=[(x0,y,bottom+.018),(x1-.018,y,bottom+.018),
              (x1,y,bottom+.07),(x1,y,top-.025),
              (x0+.012,y,top-.014),(x0,y,top-.065)]
-   g.mesh('Attic_staggered_plank',vertices,[tuple(range(6))],'darkgray')
+   plank=g.mesh('Attic_staggered_plank',vertices,[tuple(range(6))],'darkgray')
+   plank['bake_sample_faces']=[0]
    # Blue seam edges and paired dark nail holes visible in the original.
    b('Plank_lower_edge',((x0+x1)/2,y-.002,bottom+.012),(x1-x0,.006,.015),'blue')
    if right<258:
@@ -47,7 +48,8 @@ def furnish(g,c):
    color='cyan' if rgb==(0,168,168) else 'aqua';vs,fs=groups[color];n=len(vs)
    vs.extend([(wall_x(u),4.979,wall_z(v+1)),(wall_x(u+1),4.979,wall_z(v+1)),
               (wall_x(u+1),4.979,wall_z(v)),(wall_x(u),4.979,wall_z(v))]);fs.append((n,n+1,n+2,n+3))
- for color,(vs,fs) in groups.items():g.mesh('Original_board_weathering_'+color,vs,fs,color)
+ for color,(vs,fs) in groups.items():
+  g.mesh('Original_board_weathering_'+color,vs,fs,color)['bake_no_shadow']=True
  bpy.data.images.remove(image)
  # User-requested continuation on the unseen opposite wall. Rotate the complete
  # board treatment, preserving inward-facing surfaces. Weathering is distinct below.
@@ -75,7 +77,8 @@ def furnish(g,c):
    color='aqua' if rng.random()<.21 else 'cyan';vs,fs=groups[color];n=len(vs)
    dx=8.24/195/2;dz=3.12/104/2
    vs.extend([(x-dx,y,z-dz),(x-dx,y,z+dz),(x+dx,y,z+dz),(x+dx,y,z-dz)]);fs.append((n,n+1,n+2,n+3))
- for color,(vs,fs) in groups.items():g.mesh('Front_inferred_safe_attic_weathering_'+color,vs,fs,color)
+ for color,(vs,fs) in groups.items():
+  g.mesh('Front_inferred_safe_attic_weathering_'+color,vs,fs,color)['bake_no_shadow']=True
  # Replace the solid left shell wall with four slabs around a real window.
  # This is visual access only; navigation retains the solid outer boundary.
  for obj in list(bpy.data.objects):

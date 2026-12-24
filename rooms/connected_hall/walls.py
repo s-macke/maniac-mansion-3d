@@ -16,6 +16,10 @@ def wall(geo, name, width, origin, rotation, ports=(), *, base=0, height=3.65,
         position = (origin[0] + u*cos - y*sin, origin[1] + u*sin + y*cos, base + z)
         obj = geo.box(name + '_' + part, position, (w, d, h), color)
         obj.rotation_euler.z = rotation
+        if part in ('stripe', 'stripe_ink'):
+            obj['bake_shadow_layer'] = 'wallpaper'
+        elif part in ('shell', 'header'):
+            obj['bake_ignore_shadow_layer'] = 'wallpaper'
 
     openings = []
     for port in ports:

@@ -110,7 +110,8 @@ for x in [-1.03,0,1.03]:rounded('Seat_cushion',(x,4.15,.66),(1.02,1.00,.27),'pin
 # Arched upholstered back with a solid silhouette, rather than a flat billboard.
 outline=[(-1.64,.68),(-1.68,1.12),(-1.5,1.40),(-1.0,1.56),(-.5,1.63),(0,1.66),(.5,1.63),(1,1.56),(1.5,1.4),(1.68,1.12),(1.64,.68)]
 vs=[(x,y,z) for y in [4.65,4.96] for x,z in outline];n=len(outline)
-mesh('Sofa_arched_back',vs,[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],'pink')
+back=mesh('Sofa_arched_back',vs,[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],'pink')
+back['bake_sample_faces']=[0]  # Upholstery facing the seats.
 for x in [-1.64,1.64]:
  rounded('Sofa_rolled_arm',(x,4.24,.89),(.40,1.30,.56),'purple',.18)
  sphere('Arm_scroll',(x,3.60,.99),(.22,.13,.22),'pink')
@@ -208,6 +209,12 @@ for p in config['ports']:
 scene['room_id']='003';scene['style']='Original EGA colors, static soft cel lighting';scene['limitations']='Independent review; closed doors; inferred room depth and unseen front wall.'
 from blender_shared.opposite_walls import apply as opposite_walls
 opposite_walls(geo,config)
+# Tag the finished pieces after the window cuts and opposite-wall batching.
+for obj in collections['Architecture'].objects:
+ if obj.name.startswith(('Wallpaper_', 'Front_inferred_Wallpaper_')):
+  obj['bake_shadow_layer']='wallpaper'
+ elif obj.name.startswith(('Back_wall_window_surround', 'Front_inferred_wall')):
+  obj['bake_ignore_shadow_layer']='wallpaper'
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/config['source']))
 print('LIVING_ROOM_SOURCE_COMPLETE',flush=True)
 

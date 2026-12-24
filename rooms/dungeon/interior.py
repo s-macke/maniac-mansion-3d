@@ -39,7 +39,8 @@ def furnish(g,c):
   b('Dungeon_door_lintel',(x,face+.011,h+.045),(w+.22,.022,.09),'blue')
   b('Dungeon_lintel_edge',(x,face-.007,h+.063),(w+.20,.014,.018),'lightblue')
  # Right blue plate: pale corner facet and small visible bolt heads.
- g.mesh('Right_wall_light_facet',[(6.211,.20,3.10),(6.211,4.89,3.10),(6.211,4.89,1.45)],[(0,1,2)],'lightblue')
+ facet=g.mesh('Right_wall_light_facet',[(6.211,.20,3.10),(6.211,4.89,3.10),(6.211,4.89,1.45)],[(0,1,2)],'lightblue')
+ facet['bake_sample_faces']=[0]
  g.beam('Right_wall_diagonal_seam',(6.204,.20,3.10),(6.204,4.89,1.45),.018,'blue')
  for yy,zz in [(y,.22) for y in [.35,1.15,1.95,2.75,3.55,4.55]]+[(y,2.97) for y in [.45,1.65,2.85,4.35]]:
   b('Right_wall_rivet',(6.205,yy,zz),(.025,.048,.045),'blue')

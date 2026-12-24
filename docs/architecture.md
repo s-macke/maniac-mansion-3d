@@ -17,7 +17,7 @@ The house is assembled from independently editable architectural units. Room bac
 | Boxes, beams and material assignment | `scripts/blender_shared/geometry.py` |
 | Hall wall openings, panels and wallpaper | `rooms/connected_hall/walls.py` |
 | Door placement, swing and frame depth | `scripts/blender_shared/door_assets.py` and `door_lining.py` |
-| Shared soft cel-light bake and export | `scripts/blender_shared/bake.py`, `scripts/finalize_baked_glb.py` |
+| Shared soft cel-light bake and export | `scripts/blender_shared/bake.py`, `scripts/blender_shared/polygon_lighting.py`, `scripts/finalize_baked_glb.py` |
 | Room spaces, portal transforms, movement and asset loading | `web/lib/house/` |
 | Mouse, keyboard, touch controls and interface | `web/components/walkthrough.tsx` |
 
@@ -201,6 +201,24 @@ Cellar furnishings use per-room `interior.py` callbacks and the small shared `bl
 ### Furniture placement in resized rooms
 
 `scripts/blender_shared/placement.py` provides `rear_anchored(authored_depth)` for existing artwork compositions. It translates only the objects created by the furnishing callback to follow the rear wall, preserving object dimensions and leaving the config-built shell, doors and ladders untouched. `offset_group` relocates complete furniture groups, including meshes authored in world coordinates. Front-anchored pieces cancel the rear offset locally; long wall details are generated for the current dimensions. Room configs separately own the matching collision bounds and hatch geometry; `house/layout.json` owns ladder landing and shaft positions. See the [size audit](room_size_audit.md) for the ten revised footprints.
+
+### Baked lighting
+
+The baker samples quads at the room's `bake.cell` spacing. Other faces use
+their corners by default. For a large planar triangle or polygon, set
+`obj['bake_sample_faces'] = [0]` in the builder, listing the zero-based face
+indices to sample. The baker checks the edges and interior at the same spacing.
+It preserves the outline and adds vertices where interpolation misses a sample
+by more than four levels in an 8-bit sRGB channel. The sofa back, tablecloth,
+dungeon wall facet, front garage gable and safe attic planks use this option.
+
+The hall and living room stripes use `bake_shadow_layer = 'wallpaper'`.
+Only the backing walls and headers set `bake_ignore_shadow_layer = 'wallpaper'`.
+This keeps the stripe pattern from casting extra bands across the backing
+while retaining shadows from fixtures and trim. The safe attic stains use
+`bake_no_shadow` so they receive light without casting any shadow.
+Rebuild the room after changing these properties so the editable scene
+contains the new settings before baking.
 
 ### Baked fixture lights
 

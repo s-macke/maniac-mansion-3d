@@ -8,7 +8,38 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from blender_shared.polygon_lighting import sample_polygon
 from rooms import ROOT, catalog
+
+
+def check_polygon_lighting():
+    # A corner-only bake misses the highlight. Uniform regions should stay
+    # compact, even on a concave outline or the opposite side of the wall.
+    peak = Vector((.5, 0, .5))
+    for outline, area in [
+        ([(0, 0), (2, 0), (0, 2)], 2),
+        ([(0, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2)], 3),
+    ]:
+        corners = [Vector((x, 0, z)) for x, z in outline]
+        for points, normal in [(corners, Vector((0, -1, 0))), (corners[::-1], Vector((0, 1, 0)))]:
+            for intensity in (.12, .121, .25):
+                def light(p):
+                    return (.12, intensity if p == peak else .12, .12, 1.)
+
+                vertices, total = set(), 0
+                for triangle, colors in sample_polygon(points, normal, .5, light):
+                    a, b, c = triangle
+                    signed_area = (b - a).cross(c - a).dot(normal) / 2
+                    if signed_area <= 0 or colors != [light(p) for p in triangle]:
+                        raise ValueError('Sampled triangle changed winding or vertex colors')
+                    total += signed_area
+                    vertices.update(tuple(p) for p in triangle)
+                if not math.isclose(total, area, abs_tol=1e-6) or not set(map(tuple, points)) <= vertices:
+                    raise ValueError('Sampled polygon changed its outline')
+                if intensity == .25 and tuple(peak) not in vertices:
+                    raise ValueError('Missing interior light sample')
+                if intensity < .25 and len(vertices) != len(points):
+                    raise ValueError('Unnecessary vertices in a uniformly lit polygon')
 
 
 def check_meshes(path):
@@ -97,6 +128,7 @@ def check_cutaway(room):
 
 
 def main():
+    check_polygon_lighting()
     _, rooms = catalog()
     checked = 0
     for room in rooms.values():

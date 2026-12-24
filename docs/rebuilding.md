@@ -50,7 +50,7 @@ Repeated syncs reuse each verified compact GLB and gzip sidecar when the source 
 
 ## Local verification
 
-The first two checks run without Blender. The last two use a complete set of generated assets. The Blender check reads room scenes and shared kits, checks for unused vertices and empty faces, verifies the dungeon and ladder shaft cutaways and tests the full swing of every moving panel against fixed room geometry at quarter-degree intervals. This covers the linings, decorative casings, wall trim, furniture and the porch grating. It also checks the hall plants against the stairs.
+The first two checks run without Blender. The last two use a complete set of generated assets. The Blender check tests lighting samples on triangles and concave faces, reads room scenes and shared kits, checks for unused vertices and empty faces, verifies the dungeon and ladder shaft cutaways and tests the full swing of every moving panel against fixed room geometry at quarter-degree intervals. This covers the linings, decorative casings, wall trim, furniture and the porch grating. It also checks the hall plants against the stairs.
 
 ```bash
 python3 -B -m unittest discover -s scripts/tests

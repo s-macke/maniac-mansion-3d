@@ -2,6 +2,7 @@
 Run through scripts/rooms.py bake ROOM. No room geometry or destinations live here.
 """
 import bpy, math, json, sys
+from functools import cache
 from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -9,6 +10,7 @@ ROOT=Path(__file__).resolve().parents[2]
 config_path=Path(sys.argv[sys.argv.index('--room-config')+1])
 sys.path.insert(0,str(ROOT/'scripts'))
 from room_config import load_config,manifest_path
+from blender_shared.polygon_lighting import sample_polygon
 config=load_config(config_path,generated=True);settings=config['bake']
 OUT=ROOT/'generated/previews/rooms'/config['id'];OUT.mkdir(parents=True,exist_ok=True)
 asset=Path(config['asset']).stem
@@ -18,13 +20,22 @@ scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=24
 light=Vector(settings['lights'][0]);cell=settings['cell']
 names=settings['collections']
 objects=[o for name in names for o in bpy.data.collections[name].objects if o.type=='MESH']
-# Include all closed-room surfaces in shadow queries. Illumination is a point inside the room.
-verts=[];polys=[]
-for o in objects:
- if o.get('bake_unlit') or o.get('bake_no_shadow') or o.get('door_node'):continue
- start=len(verts);verts.extend([o.matrix_world@v.co for v in o.data.vertices])
- polys.extend([tuple(start+i for i in p.vertices) for p in o.data.polygons])
-bvh=BVHTree.FromPolygons(verts,polys,all_triangles=False)
+
+# Only a painted surface's backing needs a second tree. Keep the full set of
+# casters for the stripes themselves, nearby trim, furniture and other surfaces.
+@cache
+def shadow_tree(ignored_layer):
+    verts, polys = [], []
+    for obj in objects:
+        if obj.get('bake_unlit') or obj.get('bake_no_shadow') or obj.get('door_node'):
+            continue
+        if ignored_layer and obj.get('bake_shadow_layer') == ignored_layer:
+            continue
+        start = len(verts)
+        verts.extend(obj.matrix_world @ v.co for v in obj.data.vertices)
+        polys.extend(tuple(start + i for i in p.vertices) for p in obj.data.polygons)
+    return BVHTree.FromPolygons(verts, polys)
+
 mat=bpy.data.materials.new('Baked_cel_vertex_colors_UNLIT');mat.use_nodes=True
 n=mat.node_tree.nodes;n.clear();attr=n.new('ShaderNodeVertexColor');attr.layer_name='Col'
 e=n.new('ShaderNodeEmission');out=n.new('ShaderNodeOutputMaterial')
@@ -46,7 +57,7 @@ for fixture in settings.get('practicalLights',[]):
  practical_lights.append((fixture,center,samples,Vector(fixture.get('direction',[0,0,-1])).normalized()))
 def smooth(a,b,x):
  t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)
-def shade(p,normal,base):
+def shade(p,normal,base,bvh):
  factors=[]
  for center, samples in zip(lights,light_groups):
   direction=(center-p).normalized();nd=max(0,normal.dot(direction))
@@ -69,12 +80,13 @@ def shade(p,normal,base):
   factor+=fixture.get('strength',.75)*nd*cone*falloff*visible
  return tuple(min(1.,c*factor) for c in base[:3])+(1.,)
 
-def emit(group,points,normal,base,colors=None):
+def emit(group,points,colors):
  vs,fs,cs=groups.setdefault(group,([],[],[]));start=len(vs)
- if colors is None:colors=[shade(p,normal,base) for p in points]
  vs.extend(points);fs.append(tuple(range(start,start+len(points))));cs.extend(colors)
 for oi,o in enumerate(objects):
  if o.get('shared_asset'):continue
+ bvh=shadow_tree(o.get('bake_ignore_shadow_layer'))
+ sample_faces=o.get('bake_sample_faces',())
  if o.get('bake_group'):group=o['bake_group']
  # Unfurnished shells retain the default wall name, including doorway headers.
  elif o.name.startswith(('Front_inferred','Wall_front')):group='Cutaway_front'
@@ -90,12 +102,13 @@ for oi,o in enumerate(objects):
    return Vector([(p[i]-center[i])/(radii[i]*radii[i])*sign if radii[i] else 0 for i in range(3)]).normalized()
   original=o.data.materials[poly.material_index];base=original.diffuse_color
   if o.get('bake_unlit'):
-   emit(group,pts,normal,base,[tuple(base)]*len(pts));continue
+   emit(group,pts,[tuple(base)]*len(pts));continue
+  def sample(p):return shade(p,shading_normal(p),base,bvh)
   # Dense cells on large flat surfaces give baked shadows enough detail; tiny props stay light.
   if len(pts)==4:
    a,b,c,d=pts;nx=max(1,math.ceil(max((b-a).length,(c-d).length)/cell));ny=max(1,math.ceil(max((d-a).length,(c-b).length)/cell))
    def point(u,v):return a.lerp(b,u).lerp(d.lerp(c,u),v)
-   grid=[[shade(point(ix/nx,iy/ny),shading_normal(point(ix/nx,iy/ny)),base) for ix in range(nx+1)] for iy in range(ny+1)]
+   grid=[[sample(point(ix/nx,iy/ny)) for ix in range(nx+1)] for iy in range(ny+1)]
    def corners(ix,iy):return [grid[iy][ix],grid[iy][ix+1],grid[iy+1][ix+1],grid[iy+1][ix]]
    def uniform(ix,iy,color):return all(max(abs(a-b) for a,b in zip(c,color))<1e-7 for c in corners(ix,iy))
    used=set()
@@ -109,8 +122,11 @@ for oi,o in enumerate(objects):
       baked_colors=[color]*4
      else:baked_colors=corners(ix,iy)
      used.update((xx,yy) for yy in range(iy,ey) for xx in range(ix,ex))
-     emit(group,[point(ix/nx,iy/ny),point(ex/nx,iy/ny),point(ex/nx,ey/ny),point(ix/nx,ey/ny)],normal,base,baked_colors)
-  else:emit(group,pts,normal,base,[shade(p,shading_normal(p),base) for p in pts])
+     emit(group,[point(ix/nx,iy/ny),point(ex/nx,iy/ny),point(ex/nx,ey/ny),point(ix/nx,ey/ny)],baked_colors)
+  elif poly.index in sample_faces:
+   for triangle,colors in sample_polygon(pts,normal,cell,sample):
+    emit(group,triangle,colors)
+  else:emit(group,pts,[sample(p) for p in pts])
  if oi%300==0:print('Baking direct shadows',oi,'/',len(objects),flush=True)
 # Replace render geometry with a handful of meshes for low browser draw-call overhead.
 shared=[o for o in bpy.data.objects if o.get('shared_asset')]

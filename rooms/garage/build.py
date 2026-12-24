@@ -38,7 +38,9 @@ box('Ceiling_garage',((F+W)/2,(A+B)/2,H+.035),(W-F-2*T,B-A-2*T,.07),'gray')
 ridge=4.75;mid=(A+B)/2
 for y in [A-.15,B+.15]:
  geo.mesh('Garage_roof',[(F-.18,y,H+.06),(W+.18,y,H+.06),(W+.18,mid,ridge),(F-.18,mid,ridge)],[(0,1,2,3)] if y<mid else [(3,2,1,0)],'darkgray')
-for x in [F,W]:geo.mesh('Garage_gable',[(x,A,H),(x,B,H),(x,mid,ridge)],[(2,1,0)] if x==F else [(0,1,2)],'gray')
+for x in [F,W]:
+ gable=geo.mesh('Garage_gable',[(x,A,H),(x,B,H),(x,mid,ridge)],[(2,1,0)] if x==F else [(0,1,2)],'gray')
+ if x==F:gable['bake_sample_faces']=[0]
 # Low curbs make the inferred forecourt limits visible, leaving only the pool path open.
 for y in [.13,D-.13]:box('Forecourt_curb',(F/2,y,.12),(F,.26,.24),'darkgray')
 port=config['ports'][0];cy=port['position'][1];half=port['width']/2
