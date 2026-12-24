@@ -29,7 +29,7 @@ def apply(g, c):
         return
     cfg = c['geometry']; W = cfg['halfWidth']; D = cfg['depth']
     T = cfg.get('wallThickness', 0); H = cfg.get('height', 3.5)
-    y = T + c.get('shell', {}).get('frontOffset', 0)
+    y = T
     ports = {p['id']: p for p in c['ports']}
     openings = (ports[e['port']] for e in c.get('shell', {}).get('entries', []))
     holes = [p for p in openings if port_wall(p) == 'front']
@@ -43,7 +43,7 @@ def apply(g, c):
     if room in COPIES:
         if holes:
             raise ValueError('Copied wall finish requires an aperture-aware style: ' + room)
-        transform = Matrix.Translation((0, D + c.get('shell', {}).get('frontOffset', 0), 0)) @ Matrix.Rotation(math.pi, 4, 'Z')
+        transform = Matrix.Translation((0, D, 0)) @ Matrix.Rotation(math.pi, 4, 'Z')
         originals = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(COPIES[room])]
         if not originals:
             raise ValueError('Missing reference wall finish: ' + room)

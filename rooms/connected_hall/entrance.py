@@ -2,8 +2,9 @@
 import bpy, math
 from pathlib import Path
 from mathutils import Vector
+from blender_shared.door_assets import casing_margin
 from blender_shared.shell import setup
-from walls import THICKNESS, wall
+from walls import REAR_THICKNESS, THICKNESS, wall
 
 
 def build_entrance(geometry, ports):
@@ -37,10 +38,11 @@ def build_entrance(geometry, ports):
     # closes the top of the rear wall, 18 cm below the upper walking level.
     half=geometry['gallery']['halfWidth']
     depth=ports['rear_left']['position'][1]
-    wall(geo,'Back',2*half,(0,depth-THICKNESS),0,[ports['rear_left'],ports['rear_right']],
-         height=geometry['stair']['rise']-.18)
-    wall(geo,'Left',depth,(-half+THICKNESS,depth/2),math.pi/2,[ports['entrance']])
-    wall(geo,'Right',depth,(half-THICKNESS,depth/2),-math.pi/2,[ports['right_side']])
+    wall(geo,'Back',2*half,(0,depth-REAR_THICKNESS),0,[ports['rear_left'],ports['rear_right']],
+         height=geometry['stair']['rise']-.18,thickness=REAR_THICKNESS)
+    for name,side,port in [('Left',-1,ports['entrance']),('Right',1,ports['right_side'])]:
+     wall(geo,name,depth,(side*(half-THICKNESS),depth/2),-side*math.pi/2,[port],
+          trim_gap=casing_margin(port['width']))
     wall(geo,'Front_inferred',2*half,(0,0),math.pi)
     for o in collections['Architecture'].objects:
      if o.name.startswith('Front_inferred'):o['inferred_surface']=True

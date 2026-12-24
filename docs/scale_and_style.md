@@ -40,6 +40,8 @@ These are initial design choices for comfortable navigation, not dimensions meas
 | Wall thickness | 0.15–0.25 m | Enough for door frames; revise where rooms meet |
 | Walk speed | 2.5 m/s | Comfortable exploration starting point |
 
+For the built rooms, use the [shared door kit and current opening sizes](../shared/doors/README.md#opening-dimensions). Most single doors use a 1.30 m opening. Width and wall depth are independent.
+
 Do not convert panorama pixels to metres with one global scale: source views use illustrated perspective. Fit doors and recognizable objects first, then room width and depth. Keep the tall tower's cutaway bands provisional until stair routes are resolved.
 
 ## Style check for the first modeled room

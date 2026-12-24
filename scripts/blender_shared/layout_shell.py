@@ -45,7 +45,7 @@ def build(path, furnish=None):
  ceiling_lo=inner if stair and stair_side=='left' else -W
  ceiling_hi=inner if stair and stair_side=='right' else W
  slab('Ceiling_room',ceiling_lo,ceiling_hi,0,D,H+.02,.04,style['wall'],g.get('ceilingHoles',[]))
- def wall(direction,lo,hi,z0,z1,openings,offset=0):
+ def wall(direction,lo,hi,z0,z1,openings):
   cuts=sorted(set([lo,hi]+[max(lo,min(hi,p['position'][1 if direction in ['left','right'] else 0]+s*p['width']/2)) for p in openings for s in [-1,1]]))
   for a,b in zip(cuts,cuts[1:]):
    if b-a<1e-5:continue
@@ -54,17 +54,17 @@ def build(path, furnish=None):
    for low,high in zip(zs,zs[1:]):
     if high-low<1e-5 or any(l<=(low+high)/2<=h for l,h in holes):continue
     if direction in ['left','right']:loc=((1 if direction=='right' else -1)*(W-T/2),mid,(low+high)/2);size=(T,b-a,high-low)
-    else:loc=(mid,D-T/2 if direction=='back' else T/2+offset,(low+high)/2);size=(b-a,T,high-low)
+    else:loc=(mid,D-T/2 if direction=='back' else T/2,(low+high)/2);size=(b-a,T,high-low)
     box('Wall_'+direction,loc,size,style.get('wallColors',{}).get(direction,style['wall']))
    if not any(l<=.13<=h for l,h in holes) and z0==0:
     if direction in ['left','right']:loc=((1 if direction=='right' else -1)*(W-T-.018),mid,.13);size=(.036,b-a,.26)
-    else:loc=(mid,D-T-.018 if direction=='back' else T+.018+offset,.13);size=(b-a,.036,.26)
+    else:loc=(mid,D-T-.018 if direction=='back' else T+.018,.13);size=(b-a,.036,.26)
     box('Skirting',loc,size,style['trim'])
  entries=[(ports[e['port']],e) for e in style['entries']]
  for direction in ['left','right','front','back']:
   start,end=(0,D) if direction in ['left','right'] else (-W,W)
   openings=[p for p,_ in entries if port_wall(p)==direction]
-  wall(direction,start,end,0,H,openings,style.get('frontOffset',0) if direction=='front' else 0)
+  wall(direction,start,end,0,H,openings)
  if stair:
   x0,x1,y0,y1,rise,n=[stair[k] for k in ['x0','x1','y0','y1','rise','segments']]
   for i in range(n):
@@ -89,8 +89,7 @@ def build(path, furnish=None):
  for port,e in entries:
   if port.get('kind')=='crawl':continue
   front=port_wall(port)=='front'
-  depth=T+(style.get('frontOffset',0) if front else 0)
-  doorway(c,geo,port,depth,hinge=e.get('hinge'),frame=e.get('frame',False),cutaway=front,
+  doorway(c,geo,port,T,hinge=e.get('hinge'),frame=e.get('frame',False),cutaway=front,
           asset=e.get('asset','Standard_leaf'),label=e.get('label'),hinge_offset=e.get('hingeOffset'),
           lining=e.get('lining','wood'))
  from .ladder_assets import register as register_ladders

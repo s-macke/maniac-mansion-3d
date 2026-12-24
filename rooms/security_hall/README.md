@@ -2,7 +2,7 @@
 
 Original background: 013. Patterned wallpaper, the original framed portraits, candlesticks, a pink rug and a solid reclining aqua statue furnish the corridor. The staircase has broad white treads and risers, brown wooden nosings, vertical timber balusters beneath the sloping handrail and fine red joints on its wooden side. The newel aligns with the handrail. The white/wood step finish continues through the portal into the upper stair section; floor profiles and destinations remain unchanged.
 
-Connects through the reinforced landing door, owned by the hall. Owns the medical and arcade doors. The staircase rises 1.68 m through the open `higher_floor` portal, then continues another 1.68 m on the actual steps behind the balustrade in the [windowed stair hall](../windowed_hall/README.md). The former door and frame are removed. The portal rotates the view and movement by 90 degrees.
+The hall owns the reinforced landing door. The corridor’s 18 cm front wall starts at the threshold. Its wallpaper and walking limits follow the inside wall face. The corridor owns the medical and arcade doors. The staircase rises 1.68 m through the open `higher_floor` portal, then continues another 1.68 m on the actual steps behind the balustrade in the [windowed stair hall](../windowed_hall/README.md). The former door and frame are removed. The portal rotates the view and movement by 90 degrees.
 
 The inferred footprint is 13.2 × 5.55 m, with a 3.12 m ceiling. These dimensions and unseen walls are provisional. Placement and connections live in `house/layout.json`; [the first-floor guide](../../docs/first_floor.md) explains the complete addition.
 
@@ -24,7 +24,7 @@ This folder contains source builders, authored `room.json` and documentation. Or
 
 Furniture leaves the entry, circulation routes and any stair approaches clear. The original EGA palette and existing soft vertex-baked shading require no runtime GI. Rebuild with the existing room command; all Blender scenes, model files and previews remain generated outputs.
 
-The furnished export is 1,814,280 bytes optimized and 424,568 bytes with gzip. The shared door kit is cached separately.
+The furnished export is 1,815,696 bytes optimized and 423,419 bytes with gzip. The shared door kit is cached separately.
 
 Validation: the floor-wide 16 focused navigation/model/portal checks and five desktop Chrome furnishing checks pass, alongside the catalog check, static build and typecheck. Browser screenshots and Blender previews were inspected; physical-mobile performance was not measured.
 

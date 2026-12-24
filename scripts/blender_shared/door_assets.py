@@ -12,6 +12,12 @@ ROOT = Path(__file__).resolve().parents[2]
 KIT = 'generated/models/doors/standard_doors_v1.glb'
 LIBRARY = ROOT / 'generated/blender/shared/doors/standard_doors_v1.blend'
 
+# The kit uses a 1.30 m opening with 105 mm of molding on each side.
+TEMPLATE_WIDTH = 1.30
+CASING_MARGIN = .105
+CASING_DEPTH = .1545
+SURFACE_PROJECTION = .03
+
 
 def _instance(config, asset, matrix, collection, instance_id, pivot=None):
     """Use one kit mesh per design in the room and record its local transform."""
@@ -65,6 +71,17 @@ def port_matrix(port):
     return Matrix.Translation(port['position']) @ Matrix.Rotation(math.atan2(-nx, ny), 4, 'Z')
 
 
+def casing_margin(width):
+    """Stop raised rails and skirting at the outer edge of the scaled casing."""
+    return CASING_MARGIN * width / TEMPLATE_WIDTH
+
+
+def surface_mount(port, wall_depth):
+    """Fit the stepped kit to the wall face without adding a second wall's depth."""
+    return (port_matrix(port) @ Matrix.Translation((0, -wall_depth, 0))
+            @ Matrix.Diagonal((1, SURFACE_PROJECTION / CASING_DEPTH, 1, 1)))
+
+
 def leaf_size(width, height, count=1):
     """Reserve 17.5 mm at each outer jamb and 50 mm above and below the panels."""
     return (width - .035) / count, height - .10
@@ -83,19 +100,21 @@ def doorway(config, geo, port, wall_depth, *, hinge=None, frame=True, lining='wo
     width, height = port['width'], port['height']
     base = port_matrix(port)
     collection = geo.collections.get('Doors', geo.collections['Architecture'])
-    mount = wall_depth if surface else 0
+    depth = wall_depth
     if frame:
-        casing = base @ Matrix.Translation((0, -mount, 0)) @ Matrix.Diagonal((width, 1, height, 1))
+        mount = surface_mount(port, wall_depth) if surface else base
+        casing = mount @ Matrix.Diagonal((width, 1, height, 1))
         register_static(config, 'Standard_frame', casing, collection, instance_id=key + '_frame')
-    # The outermost strip of the stepped casing projects 154.5 mm.
-    depth = max(wall_depth, mount + .1545 if frame else 0)
+        depth = wall_depth + SURFACE_PROJECTION if surface else max(wall_depth, CASING_DEPTH)
     line_doorway(geo, port, depth + .002, profile=lining, cutaway=cutaway)
     if hinge is None:
         return
 
     sides = {'left': (-1,), 'right': (1,), 'double': (-1, 1)}[hinge]
     if leaf_depth is None:
-        leaf_depth = wall_depth + (.18 if surface else 0)
+        # Move the panel and pivot together past the raised rails. Offsetting
+        # just the pivot would swing the open leaf into the walking path.
+        leaf_depth = depth + .025 if surface else wall_depth
     if hinge_offset is None:
         hinge_offset = 0 if surface or len(sides) == 2 else .022
     span, leaf_height = leaf_size(width, height, len(sides))

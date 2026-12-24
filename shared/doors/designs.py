@@ -1,15 +1,15 @@
 """Distinctive door designs in natural metre dimensions, local X width / Z height."""
 import bpy,math
-from blender_shared.door_assets import leaf_size
+from blender_shared.door_assets import CASING_DEPTH, CASING_MARGIN, leaf_size
 from blender_shared.geometry import linear
 
 
 def wooden_door(geo, width, height):
     """Build the reusable template once, in metres before X/Z normalization."""
     frame = []
-    for j, (extra, color) in enumerate([(.21, 'black'), (.13, 'yellow'), (.06, 'red')]):
+    for j, (extra, color) in enumerate([(2*CASING_MARGIN, 'black'), (.13, 'yellow'), (.06, 'red')]):
         w = width + extra
-        y = -.1 - j * .021
+        y = -CASING_DEPTH + .025 / 2 + (2 - j) * .021
         for side in (-1, 1):
             x = side * (w / 2 - .019)
             frame.append(geo.box('Jamb', (x, y, height/2), (.038, .025, height+.1), color))

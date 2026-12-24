@@ -31,6 +31,7 @@
   "geometry": {
     "halfWidth": 6.4,
     "depth": 5.6,
+    "sideWallThickness": 0.18,
     "obstacles": [
       {
         "x0": -1.91,

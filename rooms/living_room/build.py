@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[2];OUT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'scripts'))
 from room_config import load_config,save_generated
 from blender_shared.geometry import Geometry,linear
-from blender_shared.door_assets import doorway
+from blender_shared.door_assets import casing_margin,doorway
 config=load_config(OUT/'room.json',prepare=True)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene.render.engine='CYCLES';scene.cycles.samples=24
@@ -73,18 +73,19 @@ def art(name,rect,x,y,z,width,height=None,outline=None):
  o['reference']='source/room 003.png';return o
 # Long red room with blue carpet and narrow vertical gold/black wallpaper stripes.
 geo.active='Architecture'
-g=config['geometry'];half=g['halfWidth'];D=g['depth'];T=.24;height_room=3.5
+g=config['geometry'];half=g['halfWidth'];D=g['depth'];T=g['sideWallThickness'];height_room=3.5
 ports={p['id']:p for p in config['ports']}
 box('Carpet',(0,D/2,-.08),(half*2,D+.2,.16),'lightblue')
-box('Back_wall',(0,D+T/2,height_room/2),(13,T,height_room),'red')
+box('Back_wall',(0,D+.12,height_room/2),(13,.24,height_room),'red')
 for name,key in [('Left','left_door'),('Right','right_double_door')]:
  port=ports[key]
  x,y,_=port['position'];side=port['outward'][0];width=port['width'];height=port['height']
  spans=[(0,y-width/2),(y+width/2,D)]
  for a,b in spans:box(name+'_wall',(x-side*T/2,(a+b)/2,height_room/2),(T,b-a,height_room),'red')
  box(name+'_door_header',(x-side*T/2,y,(height+height_room)/2),(T,width,height_room-height),'red')
+ trim_edge=width/2+casing_margin(width)
  for z,h,mat in [(.10,.16,'red'),(.23,.045,'black'),(.28,.035,'yellow'),(3.45,.06,'brown')]:
-  for a,b in (spans if z<height else [(0,D)]):
+  for a,b in ([(0,y-trim_edge),(y+trim_edge,D)] if z<height else [(0,D)]):
    box('Side_trim',(x-side*(T+.01),(a+b)/2,z),(.12,b-a,h),mat)
 box('Front_inferred_wall',(0,-.12,1.75),(13,.24,3.5),'red');box('Ceiling_living',(0,2.8,3.6),(13,5.8,.2),'red')
 for i in range(83):

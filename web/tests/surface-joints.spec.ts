@@ -34,9 +34,11 @@ test('brick courses continue onto both porch end walls',async()=>{
 
 test('ceiling rails continue across landing and security door headers',async()=>{
  const hall=await model('connected_hall_v6_compact.glb');
- for(const [x,y,dx,dy] of [[.2,9.4,0,1],[-5.8,8.5,-1,0],[5.8,8.5,1,0]]){
+ // Start 60 cm from each threshold. The 18 cm wall and 14 cm crown
+ // should leave exactly 28 cm to the rail across all three openings.
+ for(const [x,y,dx,dy] of [[.2,9.15,0,1],[-5.8,8.5,-1,0],[5.8,8.5,1,0]]){
   const hits=new THREE.Raycaster(new THREE.Vector3(x,6.97,-y),new THREE.Vector3(dx,0,-dy),0,.5).intersectObject(hall,true);
-  expect(hits.length).toBeGreaterThan(0);expect(hits[0].distance).toBeLessThan(.27);
+  expect(hits.length).toBeGreaterThan(0);expect(hits[0].distance).toBeCloseTo(.28,4);
  }
  const corridor=await model('security_hall_v1_compact.glb');
  for(const x of [-3,3.2]){

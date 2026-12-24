@@ -45,14 +45,15 @@ test('fine diagonal lines receive multisample coverage inside portal targets',as
  await page.evaluate(()=>window.portalFixture.dispose());
 });
 
-test('the hall door heads hide wall colors across the portal from both rooms',async({page})=>{
+test('all full-height door heads hide wall colors across the portal from both rooms',async({page})=>{
+ test.setTimeout(120000);
  await loadFixture(page);
  const heads=await page.evaluate(async()=>{
   const fixture=window.portalFixture;
-  try{await fixture.build(false);return fixture.hallDoorHeads();}
+  try{await fixture.build(false);return await fixture.doorHeads();}
   finally{fixture.dispose();}
  });
- expect(heads).toHaveLength(28); // Seven openings, both sides, two distances.
+ expect(heads).toHaveLength(26*2*2); // Both sides, two distances.
  // Allow isolated edge samples, while catching even a single dotted row.
  for(const {door,worstRow} of heads)expect(worstRow,door).toBeLessThan(8);
 });

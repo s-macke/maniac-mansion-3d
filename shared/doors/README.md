@@ -22,7 +22,7 @@ doorway(config, geo, ports['kitchen_door'], wall_depth=.18)
 | `hinge` | `left` or `right` mirrors the panel and handle together. `double` places both leaves. Omit it on the receiving side. |
 | `frame` | Adds the stepped wood casing by default. Set to `False` where the artwork has another surround. |
 | `lining` | Match the profile on both sides. Choose `wood`, `metal`, `concealed` or `security` for the finish and clearances at the jambs and head. Use `None` for a bare opening such as the security stairs. |
-| `surface` | Mounts the casing on the room face of the wall and sets the panel just in front of it. Used on the hall side walls and in the living room. |
+| `surface` | Fits the stepped casing to a 30 mm projection on the wall face. The panel center and pivot sit 25 mm beyond the casing so the leaf clears the rails and opens along the jamb. The hall side doors and living room use this setting. |
 | `leaf_depth`, `hinge_offset` | Override the closed panel depth and additional inward distance of the pivot to clear projecting trim. |
 | `asset` | Selects a normalized kit leaf. The default is `Standard_leaf`. |
 | `node`, `door_id`, `label` | Preserve a named pivot, runtime ID or action label when it differs from the port default. |
@@ -41,6 +41,21 @@ The outer lab needs only the matching opening and finish.
 {"port": "dungeon_door", "frame": false, "lining": "metal"}
 ```
 
+## Opening dimensions
+
+The two matching ports specify the opening. The wooden casing scales to its width independently of the depth of the wall.
+
+| Opening | Width |
+|---|---:|
+| Standard single door | 1.30 m |
+| Hall side doors to the living room, art studio and music room | 1.05 m |
+| Library double doors | 1.80 m |
+| Front double doors | 1.85 m |
+| Reinforced landing door | 1.90 m |
+| Reinforced outer lab door | 1.95 m |
+
+Measure the finished passage from one lining face to the other. Each room usually contributes an 18 cm wall section and a 2 mm cap. A surface-mounted casing adds 3 cm on its side. Stop raised rails and skirting at `casing_margin(width)` so the leaf can swing past them. The 12 mm overlap at the join sits inside the opposite lining and adds no length to the passage.
+
 The standard panel retains its 13 cm thickness and leaves 17.5 mm at each outer jamb and 5 cm above and below. A pair divides the remaining width evenly. The bevels meet at the center when closed and clear one another throughout the swing. The front entrance and the library use the same paired placement.
 
 The U-shaped lining in `blender_shared/door_lining.py` runs through the wall and covers the exposed edges of the molding. A tapered lip extends 12 mm past the threshold on each side so the portal image shows the same finish even at steep viewing angles. The casing colors remain visible on the face. The lining uses matching EGA shading in both rooms, has no sill across the floor and joins the room bake. Metal frames leave additional clearance for the relief on the moving panel.
@@ -56,7 +71,7 @@ python3 scripts/build.py sync
 
 `designs.py` supplies the geometry. `build.py` packs fourteen meshes into `generated/blender/shared/doors/standard_doors_v1.blend` and `generated/models/doors/standard_doors_v1.glb`. The saved Blender display positions and `generated/previews/shared/doors.png` are for inspection. Rooms use the underlying local meshes. Rebuild each affected room after changing a design, including both ends of a connection when changing the lining.
 
-The [Blender checks](../../docs/rebuilding.md#local-verification) sample every door swing at quarter-degree intervals against the complete fixed geometry of the owning room. In `web/tests/`, `door-frames.spec.ts` checks the open passage, the dimensions and colors at the join, the clearance for both rear hall doors and the paired leaves’ swept radius. `door-knobs.spec.ts` checks handle sides and `door-knobs-browser.spec.ts` checks both views of the kitchen door. Shared-asset tests cover kit requests, reloads and disposal.
+The [Blender checks](../../docs/rebuilding.md#local-verification) sample every door swing at quarter-degree intervals against the complete fixed geometry of the owning room. In `web/tests/`, `door-frames.spec.ts` measures both ends of each exported lining and checks the open passage, the dimensions and colors at the join, the clearance for both rear hall doors and the paired leaves’ swept radius. `door-knobs.spec.ts` checks handle sides and `door-knobs-browser.spec.ts` checks both views of the kitchen door. Shared-asset tests cover kit requests, reloads and disposal.
 
 ## Runtime and ownership
 
@@ -68,8 +83,8 @@ The bake retains kit objects for previews, excludes moving geometry from static 
 
 - `Standard_leaf` has the same panels and knobs on both faces. Its handle is on local negative X. The kitchen door in the hall hinges on the right. The kitchen to dining connection follows the knob side shown in background 037 when viewed from dining.
 - `Standard_plain_leaf` omits both knobs and their backings for the cellar entrance in background 010.
-- `Standard_frame` scales with the opening. The triangular `Entrance_transom` uses its original dimensions.
-- `Pool_leaf` carries the screen, white rails and a positive-X handle on both faces. The blue `Pool_frame` stays behind its rails. The reinforced `Security_leaf` and `Security_frame` reproduce the landing door from background 011. Both pairs use natural dimensions. The screen and security panel sit 4 mm above the floor. The security panel’s center is 20 cm inside the kit origin, so the builder offsets it by another 11 cm to clear the frame and keep the wheel inside the hall.
+- `Standard_frame` scales with the opening. The triangular `Entrance_transom` retains its original width and height and follows the depth of the front casing.
+- `Pool_leaf` carries the screen, white rails and a positive-X handle on both faces. The blue `Pool_frame` stays behind its rails. The reinforced `Security_leaf` and `Security_frame` reproduce the landing door from background 011. Both pairs use natural dimensions. The screen and security panel sit 4 mm above the floor. The 20 cm security frame starts at the threshold. The panel center sits 34 cm inside the hall so the wheel and raised bars clear the frame throughout the swing.
 - `Concealed_leaf` uses the red panel and paint blotch from background 027. Its black return continues through to the ladder shaft.
 - `Grating_leaf` uses the existing porch frame. The crawl action requires it fully open.
 - `Dungeon_leaf`, `Lab_leaf` and `Metal_leaf` use the original colors from backgrounds 004, 030 and 031. `Dungeon_reinforced_leaf` is the distinct left-hand door from 004 with nested panels, twin crossbars, keepers and padlocks. These locks are scenery.

@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[2];OUT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'scripts'))
 from room_config import load_config,save_generated
 from blender_shared.geometry import Geometry,linear
-from blender_shared.door_assets import register_hinged
+from blender_shared.door_assets import register_hinged, SURFACE_PROJECTION
 from blender_shared.door_lining import line_doorway
 from blender_shared.collision import collect_obstacles
 config=load_config(OUT/'room.json',prepare=True)
@@ -27,9 +27,10 @@ geo.active='Architecture'
 ports={p['id']:p for p in config['ports']}
 front=ports['front_door']
 center=front['position'][0];half=front['width']/2;top=front['height']
+wall_depth=.22
 sides=[(-8,center-half),(center+half,8)]
-for a,b in sides:box('Facade',((a+b)/2,-.11,3.65),(b-a,.22,7.3),'gray')
-box('Door_header',(center,-.11,(top+7.3)/2),(front['width'],.22,7.3-top),'gray')
+for a,b in sides:box('Facade',((a+b)/2,-wall_depth/2,3.65),(b-a,wall_depth,7.3),'gray')
+box('Door_header',(center,-wall_depth/2,(top+7.3)/2),(front['width'],wall_depth,7.3-top),'gray')
 for z in [i*.24 for i in range(31)]:
  for a,b in (sides if z<top+.07 else [(-8,8)]):box('Siding_joint',((a+b)/2,-.235,z),(b-a,.012,.028),'darkgray')
 for x,z0,z1 in [(-8,0,7.3),(8,0,7.3)]:box('Corner_board',(x,-.25,(z0+z1)/2),(.15,.13,z1-z0),'brown')
@@ -46,11 +47,13 @@ def window(x,z,w=.90,h=1.9):
  if z-h/2<2:sill['walk_obstacle']=True
 for x in [-6.7,-4.9,-3.1,3.1,4.9,6.7]:window(x,1.85)
 for x in [-6.3,-3.7,0,3.7,6.3]:window(x,5.5,1.05,1.65)
-# Two-sided entrance frame; the actual open double leaves belong to the hall.
+# Keep the full face of each post but fit it just beyond the siding joints.
+frame_depth=wall_depth+SURFACE_PROJECTION
+frame_y=-frame_depth+.05
 for side in [-1,1]:
- box('Entrance_post',(center+side*(half+.115),-.27,(top+.08)/2),(.16,.24,top+.08),'brown')
-box('Entrance_lintel',(center,-.27,top+.07),(front['width']+.39,.24,.15),'brown')
-line_doorway(geo,front,.392)
+ box('Entrance_post',(center+side*(half+.115),frame_y,(top+.08)/2),(.16,.10,top+.08),'brown')
+box('Entrance_lintel',(center,frame_y,top+.07),(front['width']+.39,.10,.15),'brown')
+line_doorway(geo,front,frame_depth+.002)
 # Porch, red foundation brickwork, turned columns and a gap for the stair.
 geo.active='Porch'
 grate=ports['under_porch_grating']

@@ -3,7 +3,7 @@ import bpy,sys
 from pathlib import Path
 from mathutils import Vector
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'scripts'))
-from blender_shared.door_assets import leaf_size
+from blender_shared.door_assets import TEMPLATE_WIDTH,leaf_size
 from blender_shared.geometry import Geometry,linear
 from finalize_baked_glb import finalize
 for path in ['generated/models/doors','generated/blender/shared/doors','generated/previews/shared']:(ROOT/path).mkdir(parents=True,exist_ok=True)
@@ -24,7 +24,7 @@ def new_parts(builder,*args):
  bpy.context.view_layer.update()
  return [obj for obj in col.objects if obj not in before]
 
-template_width,template_height=1.30,2.83
+template_width,template_height=TEMPLATE_WIDTH,2.83
 leaf_width,leaf_height=leaf_size(template_width,template_height)
 panels,knobs,frame=wooden_door(geo,template_width,template_height)
 parts=[('Standard_leaf',panels+knobs),('Standard_plain_leaf',panels),('Standard_frame',frame)]

@@ -22,7 +22,7 @@ The original EGA colors and soft baked vertex lighting work without browser GI. 
 
 Superseded design iterations were removed. Keep the active files named in `room.json`; see [architecture](../../docs/architecture.md) for the workflow.
 
-The living room owns both mirrored leaves at the library entrance. The doors, side walls and trim use the same port width and height. The panels meet in the middle when closed and swing into the living room.
+The living room owns both mirrored leaves at the library entrance. Both side walls use the same 18 cm thickness for the mesh and walking limits. The doors and trim follow the port dimensions. The library opening has a 39.4 cm lining between finished faces. The panels meet in the middle when closed and swing into the living room.
 
 ## Source and generated files
 
@@ -42,7 +42,7 @@ sits against the wallpaper. Candle flames stay bright and a soft local bake at
 the chandelier adds light to the room, with reduced general fill. All lighting
 remains static vertex color; no browser lights are required.
 
-The optimized room is 2,180,832 bytes, or 688,220 bytes with gzip. The download test keeps the compressed model below 700,000 bytes.
+The optimized room is 2,175,252 bytes, or 688,258 bytes with gzip. The download test keeps the compressed model below 700,000 bytes.
 
 The inferred opposite wall continues this room’s architectural finish. See the
 [complete wall-finish audit](../../docs/opposite_walls.md) for the specific treatment

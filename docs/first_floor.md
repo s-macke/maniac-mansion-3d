@@ -33,7 +33,7 @@ The current furnished-room checks cover furniture collision and circulation, bot
 |---|---:|---:|
 | Art studio (`plant_room`) | 360,384 B | 112,312 B |
 | Music room | 463,112 B | 132,188 B |
-| Security corridor | 1,814,280 B | 424,568 B |
+| Security corridor | 1,815,696 B | 423,419 B |
 | Medical room | 371,756 B | 96,858 B |
 | Arcade | 478,484 B | 114,431 B |
 

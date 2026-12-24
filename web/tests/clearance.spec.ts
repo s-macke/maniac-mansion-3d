@@ -162,6 +162,24 @@ function loadRoom(asset:string){
  return loadModel(modelFiles().find(file=>file.url===asset)!.path);
 }
 
+test('walking limits follow the wall faces beside the living room and security doors',async()=>{
+ for(const [id,x,y,dx,dy] of [
+  ['living_room',-5.4,1,-1,0],['living_room',5.4,1,1,0],['security_hall',2,1,0,-1],
+ ] as const){
+  const v=createHouseRuntime(id),room=v.rooms.find(r=>r.id===id)!;
+  const root=await loadRoom(data.definitions[id].asset);
+  const ray=new THREE.Raycaster(new THREE.Vector3(x,EYE_HEIGHT,-y),new THREE.Vector3(dx,0,-dy),0,1);
+  const [wall]=ray.intersectObject(root,true);
+  expect(wall,id).toBeDefined();
+  // Allow for the thin relief of the wallpaper on the corridor side.
+  for(const delta of [-.02,.02]){
+   const distance=wall.distance-RADIUS+delta;
+   const p=toWorld({x:x+distance*dx,y:y+distance*dy,height:0},room);
+   expect(v.navigation.canStand(p,p.height),id+' at '+p.x+','+p.y).toBe(delta<0);
+  }
+ }
+});
+
 test('hatch frames and shaft walls meet without overlapping at the corners',async()=>{
  type Hole={x0:number;x1:number;y0:number;y1:number;top?:number};
  let corners=0;
